@@ -38,10 +38,6 @@ class WC_Subscription_Downloads_Order {
 			return;
 		}
 
-		$product_item_ids = array_map( function( $item ) {
-			return $item['product_id'];
-		}, $subscription->get_items() );
-
 		foreach ( $subscription->get_items() as $item ) {
 
 			// Gets the downloadable products.
@@ -71,37 +67,7 @@ class WC_Subscription_Downloads_Order {
 							wc_downloadable_file_permission( $download_id, $product_id, $subscription );
 						}
 
-						/**
-						 * Controls whether linked downloadable products are added as zero-cost line items on the subscription.
-						 *
-						 * When false, download permissions are still granted via the permissions table, but no
-						 * line items are added to the subscription. This improves performance for subscriptions
-						 * with many linked downloadable products.
-						 *
-						 * @param bool            $add_as_line_item Whether to add the product as a line item.
-						 * @param WC_Product      $_product         The downloadable product.
-						 * @param WC_Subscription $subscription     The subscription.
-						 *
-						 * @since 8.5.0
-						 */
-						$add_as_line_item = apply_filters(
-							'woocommerce_subscriptions_add_downloadable_product_line_item',
-							WC_Subscription_Downloads_Settings::add_line_items_enabled(),
-							$_product,
-							$subscription
-						);
-
-						if ( $add_as_line_item && ! in_array( $_product->get_id(), $product_item_ids, true ) ) {
-							// Skip wrong recalculation of totals by adding a 0 amount Subscriptions.
-							$totals = array(
-								'subtotal'     => wc_format_decimal( 0 ),
-								'total'        => wc_format_decimal( 0 ),
-								'subtotal_tax' => wc_format_decimal( 0 ),
-								'tax'          => wc_format_decimal( 0 ),
-							);
-
-							$subscription->add_product( $_product, 1, array( 'totals' => $totals ) );
-						}
+						WC_Subscription_Downloads::maybe_add_downloadable_line_item( $_product, $subscription );
 					}
 				}
 			}
@@ -215,16 +181,20 @@ class WC_Subscription_Downloads_Order {
 
 		$subscription_id       = $subscription->get_id();
 		$downloadable_products = WC_Subscription_Downloads::get_downloadable_products( $old_item['product_id'], $old_item['variation_id'] );
-		$subscription_items    = $subscription->get_items();
+		$removed_items         = false;
 
-		// Remove old item attached to the subscription.
-		foreach ( $subscription_items as $item ) {
+		// Remove old item attached to the subscription. Removing through the subscription keeps its
+		// item list current, so download_permissions() below re-adds the products the new item still
+		// links instead of finding the deleted items there.
+		foreach ( $subscription->get_items() as $item_id => $item ) {
 			if ( in_array( $item['product_id'], $downloadable_products ) || in_array( $item['variation_id'], $downloadable_products ) ) {
-				$item = $subscription->get_item( $item );
-				if ( $item ) {
-					$item->delete();
-				}
+				$subscription->remove_item( $item_id );
+				$removed_items = true;
 			}
+		}
+
+		if ( $removed_items ) {
+			$subscription->save();
 		}
 
 		// Further, remove all attached downloadable products to the subscription.

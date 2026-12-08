@@ -10,6 +10,9 @@
  * @category Class
  * @since 1.0.0 - Migrated from WooCommerce Subscriptions v1.0
  */
+
+use Automattic\WooCommerce_Subscriptions\Internal\Utilities\Order_Ids;
+
 class WC_Subscriptions_Admin {
 
 	/**
@@ -1622,7 +1625,8 @@ class WC_Subscriptions_Admin {
 
 			if ( isset( $_GET['_subscription_related_orders'] ) && $_GET['_subscription_related_orders'] > 0 ) {
 
-				$subscription_id = absint( $_GET['_subscription_related_orders'] );
+				$related_orders_arg = $_GET['_subscription_related_orders']; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized,WordPress.Security.ValidatedSanitizedInput.MissingUnslash,WordPress.Security.NonceVerification.Recommended -- Kept raw so it can be restored unchanged; only absint() is used.
+				$subscription_id    = absint( $related_orders_arg );
 
 				$subscription = wcs_get_subscription( $subscription_id );
 
@@ -1632,7 +1636,26 @@ class WC_Subscriptions_Admin {
 					$where .= " AND {$wpdb->posts}.ID = 0";
 				} else {
 					self::$found_related_orders = true;
-					$where                     .= sprintf( " AND {$wpdb->posts}.ID IN (%s)", implode( ',', array_map( 'absint', array_unique( $subscription->get_related_orders( 'ids' ) ) ) ) );
+
+					// Looking up related orders can query orders, which runs this filter again. Hide the GET arg during
+					// the lookup so those nested queries are left alone, then restore it for later code in the request.
+					unset( $_GET['_subscription_related_orders'] );
+
+					try {
+						$related_order_ids = $subscription->get_related_orders( 'ids' );
+					} finally {
+						$_GET['_subscription_related_orders'] = $related_orders_arg;
+					}
+
+					// Extension-provided IDs must never be coerced into a different order's ID.
+					$related_order_ids = is_array( $related_order_ids ) ? Order_Ids::filter_valid( $related_order_ids ) : array();
+
+					if ( empty( $related_order_ids ) ) {
+						// An empty IN () list is invalid SQL, so match no orders instead.
+						$where .= " AND {$wpdb->posts}.ID = 0";
+					} else {
+						$where .= sprintf( " AND {$wpdb->posts}.ID IN (%s)", implode( ',', array_unique( $related_order_ids ) ) );
+					}
 				}
 			}
 		}
@@ -1641,7 +1664,7 @@ class WC_Subscriptions_Admin {
 	}
 
 	/**
-	 * Filters the Orders Table in HPOS to display_renewal_filter_noticehow only orders associated with a specific subscription.
+	 * Filters the Orders Table in HPOS to show only orders associated with a specific subscription.
 	 *
 	 * @since 5.2.0
 	 *
@@ -1661,11 +1684,12 @@ class WC_Subscriptions_Admin {
 
 		$subscription = wcs_get_subscription( absint( $_GET['_subscription_related_orders'] ) ); //phpcs:ignore WordPress.Security.NonceVerification.Recommended
 
-		if ( ! wcs_is_subscription( $subscription ) ) {
-			$query_vars['post__in'] = [ 0 ];
-		} else {
-			$query_vars['post__in'] = array_unique( $subscription->get_related_orders( 'ids' ) );
-		}
+		$related_order_ids = wcs_is_subscription( $subscription ) ? $subscription->get_related_orders( 'ids' ) : array();
+		// Extension-provided IDs must never be coerced into a different order's ID.
+		$related_order_ids = is_array( $related_order_ids ) ? Order_Ids::filter_valid( $related_order_ids ) : array();
+
+		// An empty post__in is ignored by the orders query, which would list every order, so match no orders instead.
+		$query_vars['post__in'] = empty( $related_order_ids ) ? array( 0 ) : array_values( array_unique( $related_order_ids ) );
 
 		return $query_vars;
 	}
@@ -1835,8 +1859,15 @@ class WC_Subscriptions_Admin {
 		$users_subscription_orders = array();
 
 		foreach ( $users_subscriptions as $subscription ) {
-			$users_subscription_orders = array_merge( $users_subscription_orders, $subscription->get_related_orders( 'ids' ) );
+			$related_orders = $subscription->get_related_orders( 'ids' );
+
+			if ( is_array( $related_orders ) ) {
+				$users_subscription_orders = array_merge( $users_subscription_orders, $related_orders );
+			}
 		}
+
+		// Stored cache values and extension-provided IDs must never become SQL syntax, nor be coerced into a different order's ID.
+		$users_subscription_orders = Order_Ids::filter_valid( $users_subscription_orders );
 
 		if ( empty( $users_subscription_orders ) ) {
 			wcs_add_admin_notice( sprintf( __( 'We can\'t find a paid subscription order for this user.', 'woocommerce-subscriptions' ) ), 'error' );

@@ -9,6 +9,8 @@
  * @category Class
  * @author Brent Shepherd
  */
+use Automattic\WooCommerce_Subscriptions\Internal\Checkout\Store_Api_Draft_Order_Context;
+
 class WC_Subscriptions_Checkout {
 
 	private static $guest_checkout_option_changed = false;
@@ -50,6 +52,7 @@ class WC_Subscriptions_Checkout {
 		add_filter( 'woocommerce_ship_to_different_address_checked', array( __CLASS__, 'maybe_check_ship_to_different_address' ), 10, 1 );
 
 		\Automattic\WooCommerce_Subscriptions\Internal\Checkout\Store_Api_Draft_Order_Context::init();
+		\Automattic\WooCommerce_Subscriptions\Internal\Checkout\Parent_Order_Retry::init();
 	}
 
 	/**
@@ -73,6 +76,9 @@ class WC_Subscriptions_Checkout {
 	 * @since 1.0.0 - Migrated from WooCommerce Subscriptions v2.0
 	 */
 	public static function process_checkout( $order_id, $posted_data = array() ) {
+		if ( Store_Api_Draft_Order_Context::is_order_payment_request() ) {
+			return;
+		}
 
 		if ( ! WC_Subscriptions_Cart::cart_contains_subscription() ) {
 			return;

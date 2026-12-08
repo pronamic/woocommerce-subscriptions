@@ -100,8 +100,9 @@ class Collector {
 				'subscriber_count'       => $subscriptions->get_subscriber_count(),
 			),
 			'background_processing' => array(
-				'past_due_total'    => $background_processing->get_past_due_action_count(),
-				'past_due_in_group' => $background_processing->get_past_due_action_count_in_subscriptions_group(),
+				'past_due_total'             => $background_processing->get_past_due_action_count(),
+				'past_due_in_group'          => $background_processing->get_past_due_action_count_in_subscriptions_group(),
+				'external_trigger_run_count' => $background_processing->get_external_trigger_run_count(),
 			),
 			'generation_timestamp'  => time(),
 			'total_generation_time' => ( microtime( true ) - $start_timer ) * 1_000,

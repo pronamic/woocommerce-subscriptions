@@ -511,15 +511,19 @@ class WCSG_Cart {
 	/**
 	 * When setting up the cart for resubscribes or initial subscription payment carts, ensure the existing subscription recipient email is added to the cart item.
 	 *
-	 * @param array  $cart_item_data Cart item data.
-	 * @param array  $line_item      Line item.
-	 * @param object $subscription   Subscription object.
+	 * @param array                       $cart_item_data Cart item data.
+	 * @param array|WC_Order_Item_Product $line_item      Line item.
+	 * @param WC_Order                    $subscription   Subscription or initial parent order.
 	 * @return array Updated cart item data.
 	 */
 	public static function add_recipient_to_resubscribe_initial_payment_item( $cart_item_data, $line_item, $subscription ) {
+		if ( ! is_array( $cart_item_data ) || ( ! is_array( $line_item ) && ! $line_item instanceof WC_Order_Item_Product ) ) {
+			return $cart_item_data;
+		}
+
 		$recipient_user_id = 0;
 
-		if ( $subscription instanceof WC_Order && isset( $line_item['wcsg_recipient'] ) ) {
+		if ( $subscription instanceof WC_Order && isset( $line_item['wcsg_recipient'] ) && is_string( $line_item['wcsg_recipient'] ) ) {
 			$recipient_user_id = substr( $line_item['wcsg_recipient'], strlen( 'wcsg_recipient_id_' ) );
 
 		} elseif ( ! array_key_exists( 'subscription_renewal', $cart_item_data ) && WCS_Gifting::is_gifted_subscription( $subscription ) ) {
@@ -534,7 +538,56 @@ class WCSG_Cart {
 			}
 		}
 
+		if ( empty( $cart_item_data['wcsg_gift_recipients_email'] ) && isset( $cart_item_data['subscription_initial_payment'] )
+			&& is_array( $cart_item_data['subscription_initial_payment'] ) && isset( $cart_item_data['subscription_initial_payment']['order_id'] )
+			&& $subscription instanceof WC_Order && ! $subscription instanceof WC_Subscription
+			&& $subscription->get_id() === $cart_item_data['subscription_initial_payment']['order_id'] ) {
+			$email = self::get_initial_payment_recipient_email( $line_item, $subscription );
+			if ( $email ) {
+				$cart_item_data['wcsg_gift_recipients_email'] = $email;
+			}
+		}
+
 		return $cart_item_data;
+	}
+
+	/**
+	 * Recover a deferred recipient before successful payment has assigned a recipient user ID.
+	 *
+	 * The original cart key identifies the exact gifted line, including when the same product was bought
+	 * for different recipients or the purchaser. Never infer the recipient from the product alone.
+	 *
+	 * @since 9.5.0
+	 * @param mixed    $line_item Initial parent line item.
+	 * @param WC_Order $order     Initial parent order.
+	 * @return string Recipient email, or an empty string if the source cannot be established.
+	 */
+	private static function get_initial_payment_recipient_email( $line_item, $order ) {
+		if ( ! $line_item instanceof WC_Order_Item_Product || $line_item->get_order_id() !== $order->get_id() ) {
+			return '';
+		}
+
+		$cart_key = $line_item->get_meta( '_wcsg_cart_key' );
+		if ( ! is_string( $cart_key ) || '' === $cart_key ) {
+			return '';
+		}
+
+		foreach ( wcs_get_subscriptions_for_order( $order, array( 'order_type' => 'parent' ) ) as $child ) {
+			if ( ! $child instanceof WC_Subscription || $child->get_parent_id() !== $order->get_id() ) {
+				continue;
+			}
+			$email = $child->get_meta( '_recipient_user_email_address' );
+			if ( ! is_string( $email ) || ! is_email( $email ) ) {
+				continue;
+			}
+			foreach ( $child->get_items() as $child_item ) {
+				if ( $cart_key === $child_item->get_meta( '_wcsg_cart_key' ) ) {
+					return $email;
+				}
+			}
+		}
+
+		return '';
 	}
 
 	/**

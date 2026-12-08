@@ -188,13 +188,10 @@ class ScheduleManager {
 	}
 
 	/**
-	 * Register the two Action Scheduler hooks.
+	 * Register scan handlers and listen for saves of the nightly setting.
 	 *
-	 * Called once per request during Bootstrap. Handler bindings are always
-	 * registered so the on-demand "Run now" path keeps working regardless of
-	 * the merchant's nightly-scan setting. The recurring DAILY_SCAN
-	 * registration lives in `reconcile_daily_schedule()`, which Bootstrap
-	 * calls separately so the schedule reflects the merchant toggle.
+	 * Registration itself performs no queue queries. Admin requests check for
+	 * a missing or stale nightly action separately.
 	 *
 	 * @return void
 	 */
@@ -205,31 +202,45 @@ class ScheduleManager {
 		// deploy still work because the third parameter defaults to
 		// CHECK_TYPE_SUPPORTS_AUTO_RENEWAL.
 		add_action( self::SCAN_BATCH, array( $this, 'handle_scan_batch' ), 10, 3 );
+
+		$option = CircuitBreaker::OPTION_SCHEDULE_ENABLED;
+		add_action( 'add_option_' . $option, array( $this, 'handle_nightly_setting_save' ), 10, 2 );
+		add_action( 'update_option_' . $option, array( $this, 'handle_nightly_setting_save' ), 10, 2 );
 	}
 
 	/**
-	 * Reconcile the recurring DAILY_SCAN action with the merchant's
-	 * nightly-scan setting. Called by Bootstrap on every request and
-	 * whenever the option flips, so AS state always tracks the option:
+	 * Update the queue after the nightly setting is created or changed.
 	 *
-	 *   - Setting on  → ensure a DAILY_SCAN is scheduled.
-	 *   - Setting off → cancel any queued DAILY_SCAN so the "Last scan"
-	 *     card stops showing a misleading "Due now" / "Next scheduled in
-	 *     X" line.
-	 *
-	 * Defers to `action_scheduler_init` if AS is not yet ready (early
-	 * plugins_loaded tick) — the same fallback the original `register()`
-	 * used.
+	 * @param mixed $previous The option name on creation or the previous value on update.
+	 * @param mixed $value    The value WordPress saved.
+	 * @return void
+	 */
+	public function handle_nightly_setting_save( $previous, $value ): void {
+		$this->update_daily_schedule( 'yes' === $value );
+	}
+
+	/**
+	 * Repair the nightly queue from the current setting, typically on an admin request.
 	 *
 	 * @return void
 	 */
 	public function reconcile_daily_schedule(): void {
+		$this->update_daily_schedule();
+	}
+
+	/**
+	 * Apply a saved nightly setting, or read the current setting for a repair.
+	 *
+	 * @param bool|null $enabled The saved toggle, or null to read it on repair.
+	 * @return void
+	 */
+	private function update_daily_schedule( ?bool $enabled = null ): void {
 		if ( ! ( did_action( 'action_scheduler_init' ) || doing_action( 'action_scheduler_init' ) ) ) {
 			add_action( 'action_scheduler_init', array( $this, 'reconcile_daily_schedule' ) );
 			return;
 		}
 
-		if ( $this->circuit_breaker->is_schedule_enabled() ) {
+		if ( $enabled ?? $this->circuit_breaker->is_schedule_enabled() ) {
 			$this->ensure_daily_scan_scheduled();
 		} else {
 			$this->unschedule_daily_scan();
@@ -254,8 +265,8 @@ class ScheduleManager {
 	 * Ensure a recurring DAILY_SCAN action is scheduled for tomorrow
 	 * 02:00 store-local time.
 	 *
-	 * Idempotent — if a DAILY_SCAN action is already queued we return
-	 * early so repeat Bootstrap runs do not stack schedules. The
+	 * Skip the enqueue when a DAILY_SCAN action is already queued.
+	 * Action Scheduler also checks uniqueness at enqueue time. The
 	 * anchor moment is computed in `wp_timezone()` and converted to a
 	 * UTC Unix timestamp before handing it to Action Scheduler, so a
 	 * store in a non-UTC zone still fires at 02:00 wall-clock time (not
@@ -1050,11 +1061,11 @@ class ScheduleManager {
 			);
 			return;
 		}
-		as_schedule_recurring_action( $timestamp, $interval, $hook, $args, $group );
+		as_schedule_recurring_action( $timestamp, $interval, $hook, $args, $group, true );
 	}
 
 	/**
-	 * Delegate to `as_next_scheduled_action()` and coerce to bool.
+	 * Use the Action Scheduler existence check where available.
 	 * Overridable for tests so `ensure_daily_scan_scheduled()` can be
 	 * exercised without a running AS worker.
 	 *
@@ -1065,6 +1076,10 @@ class ScheduleManager {
 	 * @return bool
 	 */
 	protected function has_scheduled_action( string $hook, array $args, string $group ): bool {
+		if ( function_exists( 'as_has_scheduled_action' ) ) {
+			return as_has_scheduled_action( $hook, $args, $group );
+		}
+
 		if ( ! function_exists( 'as_next_scheduled_action' ) ) {
 			return false;
 		}

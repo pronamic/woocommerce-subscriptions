@@ -71,6 +71,8 @@ class WC_Subscriptions_Frontend_Scripts {
 		global $post;
 
 		if ( is_checkout() || is_cart() ) {
+			$styles = is_array( $styles ) ? $styles : array();
+
 			$styles['wcs-checkout'] = array(
 				'src'     => str_replace( array( 'http:', 'https:' ), '', self::get_file_url( 'assets/css/checkout.css' ) ),
 				'deps'    => 'wc-checkout',
@@ -78,6 +80,8 @@ class WC_Subscriptions_Frontend_Scripts {
 				'media'   => 'all',
 			);
 		} elseif ( is_account_page() ) {
+			$styles = is_array( $styles ) ? $styles : array();
+
 			$styles['wcs-view-subscription'] = array(
 				'src'     => str_replace( array( 'http:', 'https:' ), '', self::get_file_url( 'assets/css/view-subscription.css' ) ),
 				'deps'    => 'woocommerce-smallscreen',
@@ -97,6 +101,8 @@ class WC_Subscriptions_Frontend_Scripts {
 				)
 			)
 		) {
+			$styles = is_array( $styles ) ? $styles : array();
+
 			$styles['wcs-blocks-integration'] = array(
 				'src'     => \WC_Subscriptions_Core_Plugin::instance()->get_subscriptions_core_directory_url( 'build/index.css' ),
 				'deps'    => 'wc-checkout',

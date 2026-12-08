@@ -263,7 +263,7 @@ class WC_Subscriptions_Data_Copier {
 	 * @return string[] The operational data with the legacy meta key.
 	 */
 	private function get_operational_data() {
-		return [
+		$data = [
 			'_created_via'                  => $this->from_object->get_created_via( 'edit' ),
 			'_order_version'                => $this->from_object->get_version( 'edit' ),
 			'_prices_include_tax'           => wc_bool_to_string( $this->from_object->get_prices_include_tax( 'edit' ) ),
@@ -273,13 +273,21 @@ class WC_Subscriptions_Data_Copier {
 			'_new_order_email_sent'         => wc_bool_to_string( $this->from_object->get_new_order_email_sent( 'edit' ) ),
 			'_order_key'                    => $this->from_object->get_order_key( 'edit' ),
 			'_order_stock_reduced'          => $this->from_object->get_order_stock_reduced( 'edit' ),
-			'_date_paid'                    => $this->from_object->get_date_paid( 'edit' ),
-			'_date_completed'               => $this->from_object->get_date_completed( 'edit' ),
-			'_order_shipping_tax'           => $this->from_object->get_shipping_tax( 'edit' ),
-			'_order_shipping'               => $this->from_object->get_shipping_total( 'edit' ),
-			'_cart_discount_tax'            => $this->from_object->get_discount_tax( 'edit' ),
-			'_cart_discount'                => $this->from_object->get_discount_total( 'edit' ),
-			'_recorded_sales'               => wc_bool_to_string( $this->from_object->get_recorded_sales( 'edit' ) ),
+		];
+
+		// A subscription reads its paid and completed dates from all of its related orders. Unless a deprecated meta query
+		// callback is hooked, the default exclusions always drop both keys, so skip those reads.
+		if ( $this->has_filter_on_meta_query_hook() ) {
+			$data['_date_paid']      = $this->from_object->get_date_paid( 'edit' );
+			$data['_date_completed'] = $this->from_object->get_date_completed( 'edit' );
+		}
+
+		return $data + [
+			'_order_shipping_tax' => $this->from_object->get_shipping_tax( 'edit' ),
+			'_order_shipping'     => $this->from_object->get_shipping_total( 'edit' ),
+			'_cart_discount_tax'  => $this->from_object->get_discount_tax( 'edit' ),
+			'_cart_discount'      => $this->from_object->get_discount_total( 'edit' ),
+			'_recorded_sales'     => wc_bool_to_string( $this->from_object->get_recorded_sales( 'edit' ) ),
 		];
 	}
 

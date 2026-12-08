@@ -94,6 +94,9 @@ class WCSG_Download_Handler {
 	 * @return array $data
 	 */
 	public static function grant_recipient_download_permissions( $data ) {
+		if ( is_numeric( $data['order_id'] ) && ! wcs_is_subscription( $data['order_id'] ) ) {
+			return $data;
+		}
 
 		$subscription = wcs_get_subscription( $data['order_id'] );
 
@@ -188,6 +191,9 @@ class WCSG_Download_Handler {
 	 * @param string|null $download_id    Download ID. When it is not passed, the permission is matched on the product alone.
 	 */
 	public static function add_user_to_download_permission_title( $download_title, $product_id, $order_id, $order_key = null, $download_id = null ) {
+		if ( is_numeric( $order_id ) && ! wcs_is_subscription( $order_id ) ) {
+			return $download_title;
+		}
 
 		$subscription = wcs_get_subscription( $order_id );
 

@@ -821,10 +821,13 @@ class WC_Subscription_Downloads_Products {
 			return;
 		}
 
-		$downloads = $product->get_downloads();
+		$downloads               = $product->get_downloads();
+		$active_subscription_ids = array();
+		$may_add_line_items      = WC_Subscription_Downloads::may_add_downloadable_line_items();
 
-		foreach ( $subscription_product_ids as $subscription_id ) {
-			$orders = $this->get_orders( $subscription_id );
+		foreach ( $subscription_product_ids as $subscription_product_id ) {
+			$subscription_product_id = (int) $subscription_product_id;
+			$orders                  = $this->get_orders( $subscription_product_id );
 
 			foreach ( $orders as $order_id ) {
 				$order = wc_get_order( $order_id );
@@ -836,8 +839,67 @@ class WC_Subscription_Downloads_Products {
 				foreach ( array_keys( $downloads ) as $download_id ) {
 					$this->grant_download_permission( $download_id, $product_id, $order );
 				}
+
+				if ( $may_add_line_items && $order->has_status( 'active' ) ) {
+					$active_subscription_ids[ $order->get_id() ][] = $subscription_product_id;
+				}
 			}
 		}
+
+		$this->add_line_items_to_active_subscriptions( $product, $active_subscription_ids );
+	}
+
+	/**
+	 * Adds a linked product as a zero-cost line item to active subscriptions, once their permissions are granted.
+	 *
+	 * Callers grant every subscriber its permission first, so a request that ends during the line item work
+	 * leaves only items missing, not downloads. IDs are kept instead of objects to bound memory.
+	 *
+	 * Permissions are granted to every subscription that ever held the subscription product, whatever its status,
+	 * and revoked again on cancellation or expiry. Line items are only added to active subscriptions that still
+	 * hold the subscription product, matching the activation path in WC_Subscription_Downloads_Order, so a linking
+	 * or publishing save never edits the items of a cancelled or expired subscription, or of one that switched
+	 * away from or removed the subscription product.
+	 *
+	 * @since 9.5.0
+	 *
+	 * @param WC_Product $product                 The linked downloadable product.
+	 * @param array      $active_subscription_ids Subscription IDs mapped to the subscription product IDs found on them.
+	 *
+	 * @return void
+	 */
+	private function add_line_items_to_active_subscriptions( $product, array $active_subscription_ids ) {
+		foreach ( $active_subscription_ids as $subscription_id => $subscription_product_ids ) {
+			$subscription = wcs_get_subscription( $subscription_id );
+
+			if ( ! $subscription || ! $subscription->has_status( 'active' ) || ! $this->subscription_holds_any_product( $subscription, $subscription_product_ids ) ) {
+				continue;
+			}
+
+			WC_Subscription_Downloads::maybe_add_downloadable_line_item( $product, $subscription );
+		}
+	}
+
+	/**
+	 * Whether a subscription currently has a line item for any of the subscription products.
+	 *
+	 * get_orders() also matches switched and removed items, which keep their product meta. Only current line
+	 * items count here, so each ID is checked with WC_Subscription::has_product(), which matches the product or
+	 * variation ID of the subscription's current items.
+	 *
+	 * @param WC_Subscription $subscription             The subscription.
+	 * @param int[]           $subscription_product_ids Subscription product or variation IDs.
+	 *
+	 * @return bool
+	 */
+	private function subscription_holds_any_product( $subscription, array $subscription_product_ids ) {
+		foreach ( $subscription_product_ids as $subscription_product_id ) {
+			if ( $subscription->has_product( $subscription_product_id ) ) {
+				return true;
+			}
+		}
+
+		return false;
 	}
 
 	/**
@@ -883,9 +945,12 @@ class WC_Subscription_Downloads_Products {
 	private function create_relationships( array $subscription_ids, array $product_ids ): void {
 		global $wpdb;
 
+		$may_add_line_items = WC_Subscription_Downloads::may_add_downloadable_line_items();
+
 		foreach ( $product_ids as $product_id ) {
-			$product_id = (int) $product_id;
-			$product    = wc_get_product( $product_id );
+			$product_id              = (int) $product_id;
+			$product                 = wc_get_product( $product_id );
+			$active_subscription_ids = array();
 
 			// Check if product has public status.
 			$has_public_status = false;
@@ -894,14 +959,14 @@ class WC_Subscription_Downloads_Products {
 				$has_public_status = $status_object && $status_object->public;
 			}
 
-			foreach ( $subscription_ids as $subscription_id ) {
-				$subscription_id = (int) $subscription_id;
+			foreach ( $subscription_ids as $subscription_product_id ) {
+				$subscription_product_id = (int) $subscription_product_id;
 
 				$wpdb->insert(
 					$wpdb->prefix . 'woocommerce_subscription_downloads',
 					array(
 						'product_id'      => $product_id,
-						'subscription_id' => $subscription_id,
+						'subscription_id' => $subscription_product_id,
 					),
 					array(
 						'%d',
@@ -911,7 +976,7 @@ class WC_Subscription_Downloads_Products {
 
 				// Only grant download permissions if product has public status.
 				if ( $has_public_status ) {
-					$orders = $this->get_orders( $subscription_id );
+					$orders = $this->get_orders( $subscription_product_id );
 					foreach ( $orders as $order_id ) {
 						$order = wc_get_order( $order_id );
 
@@ -929,8 +994,16 @@ class WC_Subscription_Downloads_Products {
 						foreach ( array_keys( $downloads ) as $download_id ) {
 							$this->grant_download_permission( $download_id, $product_id, $order );
 						}
+
+						if ( $may_add_line_items && $order->has_status( 'active' ) ) {
+							$active_subscription_ids[ $order->get_id() ][] = $subscription_product_id;
+						}
 					}
 				}
+			}
+
+			if ( $product ) {
+				$this->add_line_items_to_active_subscriptions( $product, $active_subscription_ids );
 			}
 		}
 	}

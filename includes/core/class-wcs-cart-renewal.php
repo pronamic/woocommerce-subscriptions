@@ -2209,6 +2209,11 @@ class WCS_Cart_Renewal {
 			return;
 		}
 
+		// A renewal order is not handed to checkout while the cart also holds items that are not part of it.
+		if ( WC_Subscriptions_Cart_Validator::renewal_cart_has_other_items( $cart ) ) {
+			return;
+		}
+
 		foreach ( $cart->get_cart() as $cart_item ) {
 			$order = $this->get_order( $cart_item );
 

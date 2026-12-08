@@ -59,11 +59,19 @@ class External_Trigger_Endpoint {
 	private array $groups;
 
 	/**
+	 * Counts the queue runs this endpoint dispatches, for the telemetry snapshot.
+	 *
+	 * @var External_Trigger_Run_Counter
+	 */
+	private External_Trigger_Run_Counter $run_counter;
+
+	/**
 	 * @param string[] $groups Action Scheduler group(s) the dispatched run should be scoped to. Typically a
 	 *                         one-element array containing `WCS_Action_Scheduler::ACTION_GROUP`.
 	 */
 	public function __construct( array $groups ) {
-		$this->groups = $groups;
+		$this->groups      = $groups;
+		$this->run_counter = new External_Trigger_Run_Counter();
 	}
 
 	/**
@@ -191,8 +199,9 @@ class External_Trigger_Endpoint {
 	}
 
 	/**
-	 * Shutdown-time callback that flushes the response to the client (where the SAPI permits), then runs the
-	 * AS queue with the claim filter scoped to our groups. Public because WordPress's hook system invokes it.
+	 * Shutdown-time callback that flushes the response to the client (where the SAPI permits), runs the AS queue
+	 * with the claim filter scoped to our groups, then counts the run for telemetry. Public because WordPress's
+	 * hook system invokes it.
 	 *
 	 * The scope is not subject to the dedicated-queue rotation logic — the external trigger's contract is "run
 	 * subscription work right now." It does, however, stand down entirely if the target group has no row yet
@@ -217,6 +226,8 @@ class External_Trigger_Endpoint {
 		}
 
 		do_action( 'action_scheduler_run_queue', 'External Trigger' );
+
+		$this->run_counter->increment();
 
 		// Best-effort cleanup, mirroring the dedicated-queue's pattern: only clear if the value is still ours,
 		// so we don't clobber a filter set by something else mid-run.

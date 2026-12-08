@@ -129,7 +129,7 @@ class WCS_Staging {
 						esc_html__( 'It looks like this site has moved or is a duplicate site. %1$sWooCommerce Subscriptions%2$s has disabled automatic payments and subscription related emails on this site to prevent duplicate payments from a staging or test environment. %1$sWooCommerce Subscriptions%2$s considers %5$s%7$s%6$s to be the site\'s URL. %3$sLearn more &raquo;%4$s.', 'woocommerce-subscriptions' ),
 						'<strong>',
 						'</strong>',
-						'<a href="https://docs.woocommerce.com/document/subscriptions-handles-staging-sites/" target="_blank">',
+						'<a href="https://woocommerce.com/document/subscriptions/subscriptions-handles-staging-sites/" target="_blank">',
 						'</a>',
 						'<a href="' . esc_url( self::get_site_url_from_source( 'subscriptions_install' ) ) . '" target="_blank">',
 						'</a>',

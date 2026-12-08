@@ -8,6 +8,9 @@
  * @author Brent Shepherd
  * @since 1.0.0 - Migrated from WooCommerce Subscriptions v1.5
  */
+
+use Automattic\WooCommerce_Subscriptions\Internal\Products\Plan_Utils;
+
 class WC_Subscriptions_Synchroniser {
 
 	/**
@@ -1460,12 +1463,21 @@ class WC_Subscriptions_Synchroniser {
 	 *
 	 * @param integer $qty the original quantity that would be taken out of the stock level
 	 * @param array $order order data
-	 * @param array $order_item item data for each item in the order
+	 * @param array|WC_Order_Item_Product $order_item item data for each item in the order
 	 *
 	 * @return int
 	 */
 	public static function maybe_do_not_reduce_stock( $qty, $order, $order_item ) {
 		if ( wcs_order_contains_subscription( $order, array( 'parent', 'resubscribe' ) ) && 0 == $order_item['line_total'] ) {
+			$can_read_schemes = $order_item instanceof WC_Order_Item_Product;
+			$saved_scheme     = $can_read_schemes && ( $order_item->meta_exists( '_wcsatt_scheme' ) || $order_item->meta_exists( '_wcsatt_scheme_id' ) )
+				? WCS_ATT_Order::get_subscription_scheme( $order_item )
+				: null;
+
+			if ( false === $saved_scheme ) {
+				return $qty;
+			}
+
 			$subscriptions = wcs_get_subscriptions_for_order( $order );
 			$product_id    = wcs_get_canonical_product_id( $order_item );
 
@@ -1473,6 +1485,17 @@ class WC_Subscriptions_Synchroniser {
 				if ( self::subscription_contains_synced_product( $subscription ) && $subscription->has_product( $product_id ) ) {
 					foreach ( $subscription->get_items() as $subscription_item ) {
 						if ( wcs_get_canonical_product_id( $subscription_item ) == $product_id && 0 < $subscription_item['line_total'] ) {
+							if ( $can_read_schemes && $subscription_item instanceof WC_Order_Item_Product ) {
+								// Read saved choices only; the catalog can change before payment.
+								$subscription_scheme = $subscription_item->meta_exists( '_wcsatt_scheme' ) || $subscription_item->meta_exists( '_wcsatt_scheme_id' )
+									? WCS_ATT_Order::get_subscription_scheme( $subscription_item )
+									: null;
+
+								if ( ( null !== $saved_scheme || null !== $subscription_scheme ) && ! Plan_Utils::keys_match( $saved_scheme, $subscription_scheme ) ) {
+									continue;
+								}
+							}
+
 							$qty = 0;
 						}
 					}

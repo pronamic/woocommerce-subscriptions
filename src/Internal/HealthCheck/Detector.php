@@ -4,6 +4,7 @@ namespace Automattic\WooCommerce_Subscriptions\Internal\HealthCheck;
 
 use Automattic\WooCommerce\Utilities\OrderUtil;
 use Automattic\WooCommerce_Subscriptions\Internal\HealthCheck\RenewalSnapshot;
+use Automattic\WooCommerce_Subscriptions\Internal\Utilities\Order_Ids;
 use WCS_Payment_Tokens;
 use WC_Subscription;
 
@@ -521,6 +522,10 @@ class Detector {
 	 * to mean "confirmed zero renewals" — bypassing the fallback there
 	 * preserves correctness without churning the bucket index.
 	 *
+	 * A cache value that is not a list of valid order IDs is treated like a
+	 * missing row, so the caller falls back to the bucket scan instead of
+	 * trusting IDs coerced from a malformed or tampered cache.
+	 *
 	 * @param int[] $sub_ids Subscription ids to look up.
 	 *
 	 * @return array<int, int[]> Map of sub_id => renewal_ids.
@@ -560,11 +565,13 @@ class Detector {
 
 		$renewal_ids_by_sub = array();
 		foreach ( $rows as $row ) {
-			$subscription_id                        = (int) $row['sub_id'];
-			$cached_ids                             = maybe_unserialize( $row['cached'] );
-			$renewal_ids_by_sub[ $subscription_id ] = is_array( $cached_ids )
-				? array_map( 'intval', array_values( $cached_ids ) )
-				: array();
+			$cached_ids = maybe_unserialize( $row['cached'] );
+
+			if ( ! Order_Ids::is_valid_list( $cached_ids ) ) {
+				continue;
+			}
+
+			$renewal_ids_by_sub[ (int) $row['sub_id'] ] = array_values( array_map( 'intval', $cached_ids ) );
 		}
 
 		return $renewal_ids_by_sub;

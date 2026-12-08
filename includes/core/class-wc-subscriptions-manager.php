@@ -953,6 +953,9 @@ class WC_Subscriptions_Manager {
 	 * @since 1.0.0 - Migrated from WooCommerce Subscriptions v2.0
 	 */
 	public static function maybe_cancel_subscription( $id ) {
+		if ( is_numeric( $id ) && ! wcs_is_subscription( $id ) ) {
+			return;
+		}
 
 		$subscription = wcs_get_subscription( $id );
 		if ( ! $subscription ) {
@@ -1005,6 +1008,10 @@ class WC_Subscriptions_Manager {
 	 * @param int $id
 	 */
 	public static function fix_trash_meta_status( $id ) {
+		if ( is_numeric( $id ) && ! wcs_is_subscription( $id ) ) {
+			return;
+		}
+
 		$subscription = wcs_get_subscription( $id );
 
 		if ( ! $subscription ) {

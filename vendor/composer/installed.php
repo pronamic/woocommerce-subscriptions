@@ -1,9 +1,9 @@
 <?php return array(
     'root' => array(
         'name' => 'woocommerce/woocommerce-subscriptions',
-        'pretty_version' => 'dev-release/9.4.2',
-        'version' => 'dev-release/9.4.2',
-        'reference' => 'd42c89005fba27d45dd2f7fcffe5c69574fe92ff',
+        'pretty_version' => 'dev-release/9.5.0',
+        'version' => 'dev-release/9.5.0',
+        'reference' => 'ddfddbfdedcbdfc671acea19f5aee9c121ee4ad0',
         'type' => 'wordpress-plugin',
         'install_path' => __DIR__ . '/../../',
         'aliases' => array(),
@@ -29,9 +29,9 @@
             'dev_requirement' => false,
         ),
         'woocommerce/woocommerce-subscriptions' => array(
-            'pretty_version' => 'dev-release/9.4.2',
-            'version' => 'dev-release/9.4.2',
-            'reference' => 'd42c89005fba27d45dd2f7fcffe5c69574fe92ff',
+            'pretty_version' => 'dev-release/9.5.0',
+            'version' => 'dev-release/9.5.0',
+            'reference' => 'ddfddbfdedcbdfc671acea19f5aee9c121ee4ad0',
             'type' => 'wordpress-plugin',
             'install_path' => __DIR__ . '/../../',
             'aliases' => array(),

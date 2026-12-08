@@ -1,5 +1,29 @@
 *** WooCommerce Subscriptions Changelog ***
 
+2026-12-07 - version 9.5.0
+* Fix: Security hardening:
+    * Stricter checks on change payment method requests.
+    * Stricter checks on a subscription's related orders in the admin orders list and the subscriptions REST API.
+* Fix: When a customer follows the Pay link for a new subscription's unpaid order and then changes the products or quantities in the cart, the cart is now cleared and they are asked to start the payment again.
+* Fix: When a customer's first payment for a new subscription fails in the Checkout block and they retry with the same products after changing their address, the retry now pays the original order instead of leaving a failed order and a pending subscription behind.
+* Fix: On WooCommerce 11.3.1 and later, retrying a pending or failed payment in the Checkout block for a gift resubscription with a private recipient address now pays the original order when the cart is unchanged, instead of creating a second order and subscription.
+* Fix: Customers who already have a subscription to a limited product can no longer get a second one by altering the checkout URL or by paying an old failed or pending order for it.
+* Fix: Renewing early from the "Renew now" modal no longer records the payment twice when the payment gateway confirms it straight away, which added duplicate subscription notes and could send duplicate emails from integrations.
+* Fix: With Subscriptions active, the cart no longer keeps a previously selected shipping method when the methods offered change, for example when an order reaches the free shipping minimum. It now selects WooCommerce's default. A subscription's recurring shipping follows the method selected for the order when that method is still offered.
+* Fix: On block themes that use the cart or checkout shortcode, the option to add the cart to an existing subscription now lists the customer's matching subscriptions instead of doing nothing.
+* Fix: One-time purchases now reduce stock when the same product is also bought on a synchronized subscription without an initial payment.
+* Fix: The block cart and checkout no longer show a stray " / " after a giftable product's details, such as after the gift recipient's email address in the checkout order summary.
+* Fix: Variable subscription product pages show the correct images when shoppers switch to a variation with no gallery images or clear their selection.
+* Fix: Linked downloadable products:
+    * With "Show shared downloadable products in subscription details" enabled, newly linked downloadable products now appear on active subscriptions right away and stay after a switch, instead of only after reactivation or renewal.
+    * Linked products that customers can't buy, such as one without a price or a variation whose parent product isn't published, are no longer added to subscriptions as line items. Their files can still be downloaded.
+* Fix: On stores using high-performance order storage, clicking the order count of a subscription with no related orders now shows an empty orders list instead of every order.
+* Fix: Deleting ordinary posts or order items, managing download permissions, paying orders through the Store API, and searching the Subscriptions health check no longer add "Subscription could not be loaded" entries to the debug log.
+* Tweak: Renewal orders for long-running subscriptions are now created with fewer database queries on stores that use high-performance order storage.
+* Tweak: Storefront pages no longer check the Subscriptions health check nightly scan schedule on every page load.
+* Dev: Bump minimum required version of WooCommerce to 11.2.
+* Dev: Returning false from the 'woocommerce_enqueue_styles' filter to disable WooCommerce styles no longer triggers a PHP "Automatic conversion of false to array is deprecated" notice.
+
 2026-11-25 - version 9.4.2
 * Fix: On WooCommerce 11.3.1 and later, customers can again pay pending renewals through classic checkout with payment methods that open the order receipt page to start payment.
 * Fix: On WooCommerce 11.3.1 and later, customers who apply a coupon while paying a pending or failed renewal in the Checkout block are now charged the discounted total after reloading or returning to checkout.

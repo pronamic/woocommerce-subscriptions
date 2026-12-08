@@ -69,6 +69,10 @@ class WC_Subscriptions_Change_Payment_Gateway {
 		// Maybe filter subscriptions_needs_payment to return false when processing change-payment-gateway requests
 		add_filter( 'woocommerce_subscription_needs_payment', __CLASS__ . '::maybe_override_needs_payment', 10, 1 );
 
+		// Subscriptions are never paid as orders, so refuse WooCommerce's pay form and the Store API's pay for order route.
+		add_filter( 'woocommerce_subscription_needs_payment', __CLASS__ . '::refuse_order_pay_form_for_subscription', 100, 2 );
+		add_filter( 'rest_dispatch_request', __CLASS__ . '::refuse_store_api_order_payment_for_subscription', 10, 4 );
+
 		// Display a login form if the customer is requesting to change their payment method but aren't logged in.
 		add_filter( 'the_content', array( __CLASS__, 'maybe_request_log_in' ) );
 
@@ -256,6 +260,87 @@ class WC_Subscriptions_Change_Payment_Gateway {
 	}
 
 	/**
+	 * Whether the current request's 'change_payment_method' query arg names the given subscription.
+	 *
+	 * @param WC_Subscription $subscription The subscription the request acts on.
+	 * @return bool
+	 */
+	private static function is_change_payment_request_for( $subscription ) {
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Callers verify the request's nonce.
+		$requested_id = isset( $_GET['change_payment_method'] ) && is_scalar( $_GET['change_payment_method'] ) ? absint( wp_unslash( $_GET['change_payment_method'] ) ) : 0;
+
+		return 0 !== $requested_id && $subscription->get_id() === $requested_id;
+	}
+
+	/**
+	 * Refuse WooCommerce's pay form for a subscription.
+	 *
+	 * WooCommerce only processes its pay form for an order that needs payment, so returning false here stops it before
+	 * it saves the payment method or calls the gateway. Subscriptions are never paid through that form: WCS replaces it
+	 * on a subscription's order-pay page and the change payment form posts no 'woocommerce_pay' field. Otherwise, any
+	 * gateway reading the $0 total that page gets as "nothing owed" would settle the subscription's unpaid renewal.
+	 *
+	 * @since 9.5.0
+	 * @internal Hook callback; not for direct use.
+	 *
+	 * @param bool                 $needs_payment Whether the subscription needs payment.
+	 * @param WC_Subscription|null $subscription  The subscription.
+	 * @return bool
+	 */
+	public static function refuse_order_pay_form_for_subscription( $needs_payment, $subscription = null ) {
+		global $wp;
+
+		// phpcs:ignore WordPress.Security.NonceVerification.Missing -- Refusing the request needs no nonce.
+		if ( ! $needs_payment || ! isset( $_POST['woocommerce_pay'] ) || ! $subscription instanceof WC_Subscription || ! isset( $wp->query_vars['order-pay'] ) ) {
+			return $needs_payment;
+		}
+
+		if ( absint( $wp->query_vars['order-pay'] ) === $subscription->get_id() ) {
+			$needs_payment = false;
+		}
+
+		return $needs_payment;
+	}
+
+	/**
+	 * Refuse the Store API's pay for order route for a subscription.
+	 *
+	 * That route processes an order as an order-pay request, which gives a subscription the $0 total of its order-pay
+	 * page, so any gateway reading $0 as "nothing owed" would settle the subscription's unpaid renewal.
+	 *
+	 * This runs after the route's permission check, so only a caller allowed to pay the order learns it is a
+	 * subscription. The route pays the order named by the request's 'id' parameter, where a query or body value takes
+	 * over from the path, so that is the order checked.
+	 *
+	 * @since 9.5.0
+	 * @internal Hook callback; not for direct use.
+	 *
+	 * @param mixed           $dispatch_result The dispatch result so far; null to let the route handle the request.
+	 * @param WP_REST_Request $request         The request.
+	 * @param string          $route           The matched route pattern.
+	 * @param array           $handler         The matched route handler.
+	 * @return mixed
+	 */
+	public static function refuse_store_api_order_payment_for_subscription( $dispatch_result = null, $request = null, $route = '', $handler = array() ) {
+		$route_object = isset( $handler['callback'] ) && is_array( $handler['callback'] ) ? reset( $handler['callback'] ) : null;
+
+		if ( null !== $dispatch_result || ! $request instanceof WP_REST_Request || ! $route_object instanceof \Automattic\WooCommerce\StoreApi\Routes\V1\CheckoutOrder ) {
+			return $dispatch_result;
+		}
+
+		// The method honours overrides, like ?_method=POST, that $_SERVER does not show.
+		if ( 'POST' !== $request->get_method() || ! wcs_is_subscription( absint( $request['id'] ) ) ) {
+			return $dispatch_result;
+		}
+
+		return new WP_Error(
+			'woocommerce_subscriptions_rest_subscription_not_payable',
+			__( 'A subscription can not be paid for directly. Pay for its related order instead: its parent, renewal, switch or resubscribe order.', 'woocommerce-subscriptions' ),
+			array( 'status' => 403 )
+		);
+	}
+
+	/**
 	 * Add a "Change Payment Method" button to the "My Subscriptions" table.
 	 *
 	 * @param array $actions The $subscription_key => $actions array with all actions that will be displayed for a subscription on the "My Subscriptions" table
@@ -318,6 +403,14 @@ class WC_Subscriptions_Change_Payment_Gateway {
 			return;
 		}
 
+		// The form posts back to its own URL, so a genuine request still names the subscription in 'change_payment_method'.
+		// Without that arg, offline gateways stay available and payment_complete() is not guarded, so a $0 "payment" would
+		// settle an unpaid renewal. Apply the same rule the form is rendered under, too.
+		if ( ! self::is_change_payment_request_for( $subscription ) || ! $subscription->can_be_updated_to( 'new-payment-method' ) ) {
+			wc_add_notice( __( 'The payment method can not be changed for that subscription.', 'woocommerce-subscriptions' ), 'error' );
+			return;
+		}
+
 		do_action( 'woocommerce_subscription_change_payment_method_via_pay_shortcode', $subscription );
 
 		try {
@@ -347,21 +440,27 @@ class WC_Subscriptions_Change_Payment_Gateway {
 				WC()->customer->$setter( $subscription_billing_city );
 			}
 
+			// Update payment method
+			$new_payment_method = isset( $_POST['payment_method'] ) ? wc_clean( wp_unslash( $_POST['payment_method'] ) ) : '';
+			$notice             = $subscription->has_payment_gateway() ? __( 'Payment method updated.', 'woocommerce-subscriptions' ) : __( 'Payment method added.', 'woocommerce-subscriptions' );
+
+			// On a change payment request this list holds only the gateways the form offers.
+			// @phpstan-ignore property.notFound
+			$available_gateways = WC()->payment_gateways->get_available_payment_gateways();
+
+			if ( ! is_string( $new_payment_method ) || ! isset( $available_gateways[ $new_payment_method ] ) ) {
+				wc_add_notice( __( 'That payment method can not be used to change the payment method of this subscription.', 'woocommerce-subscriptions' ), 'error' );
+				return;
+			}
+
 			// For each new change payment request, make sure we delete the delayed update payment method meta if it exists.
 			$subscription->delete_meta_data( '_delayed_update_payment_method_all' );
 			$subscription->save_meta_data();
 
-			// Update payment method
-			$new_payment_method = wc_clean( $_POST['payment_method'] );
-			$notice = $subscription->has_payment_gateway() ? __( 'Payment method updated.', 'woocommerce-subscriptions' ) : __( 'Payment method added.', 'woocommerce-subscriptions' );
-
 			// Compute the desired renewal mode before update_payment_method() runs, because that call goes
 			// through WC_Subscription::set_payment_method() which may flip requires_manual_renewal as a side
 			// effect. Applying the unified rule afterwards needs to see the subscriber's pre-change preference.
-			// @phpstan-ignore property.notFound
-			$available_gateways          = WC()->payment_gateways->get_available_payment_gateways();
-			$new_gateway_for_rule        = isset( $available_gateways[ $new_payment_method ] ) ? $available_gateways[ $new_payment_method ] : null;
-			$new_requires_manual_renewal = wcs_should_require_manual_renewal( $subscription, $new_gateway_for_rule );
+			$new_requires_manual_renewal = wcs_should_require_manual_renewal( $subscription, $available_gateways[ $new_payment_method ] );
 
 			// Allow some payment gateways which can't process the payment immediately, like PayPal, to do it later after the payment/sign-up is confirmed
 			if ( apply_filters( 'woocommerce_subscriptions_update_payment_via_pay_shortcode', true, $new_payment_method, $subscription ) ) {
@@ -684,7 +783,7 @@ class WC_Subscriptions_Change_Payment_Gateway {
 		// sanitize_text_field() returns '' for array input, which hash_equals() would otherwise reject.
 		$order_key = isset( $_GET['key'] ) ? sanitize_text_field( wp_unslash( $_GET['key'] ) ) : '';
 
-		if ( ! empty( $_POST['_wcsnonce'] ) && wp_verify_nonce( wc_clean( wp_unslash( $_POST['_wcsnonce'] ) ), 'wcs_change_payment_method' ) && isset( $_POST['woocommerce_change_payment'] ) && wcs_is_subscription( $subscription ) && hash_equals( $subscription->get_order_key(), $order_key ) && $subscription->get_id() === absint( wp_unslash( $_POST['woocommerce_change_payment'] ) ) ) {
+		if ( ! empty( $_POST['_wcsnonce'] ) && wp_verify_nonce( wc_clean( wp_unslash( $_POST['_wcsnonce'] ) ), 'wcs_change_payment_method' ) && isset( $_POST['woocommerce_change_payment'] ) && wcs_is_subscription( $subscription ) && self::is_change_payment_request_for( $subscription ) && hash_equals( $subscription->get_order_key(), $order_key ) && $subscription->get_id() === absint( wp_unslash( $_POST['woocommerce_change_payment'] ) ) ) {
 			$total = 0;
 		} elseif ( ! self::$is_request_to_change_payment && isset( $wp->query_vars['order-pay'] ) && wcs_is_subscription( absint( $wp->query_vars['order-pay'] ) ) ) {
 			// if the request to pay for the order belongs to a subscription but there's no GET params for changing payment method, the receipt page is being used to collect credit card details so we still need to $0 the total

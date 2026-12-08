@@ -26,6 +26,12 @@ class WCS_Limiter {
 		// Add limiting subscriptions options on edit product page
 		add_action( 'woocommerce_product_options_advanced', __CLASS__ . '::admin_edit_product_fields' );
 
+		// These hooks run just before WooCommerce takes payment through the pay-for-order form or the Store API, so they
+		// need no request check. The Store API hook also runs for every block checkout. A new order has no subscriptions
+		// yet at that point, so the check skips it.
+		add_action( 'woocommerce_before_pay_action', array( __CLASS__, 'validate_order_pay_limits' ) );
+		add_action( 'woocommerce_checkout_validate_order_before_payment', array( __CLASS__, 'validate_store_api_order_limits' ), 10, 2 );
+
 		// Only attach limited subscription purchasability logic on the front end or during checkout block requests.
 		if ( wcs_is_frontend_request() || wcs_is_checkout_blocks_api_request() ) {
 			add_filter( 'woocommerce_subscription_is_purchasable', __CLASS__ . '::is_purchasable_switch', 12, 2 );
@@ -36,6 +42,121 @@ class WCS_Limiter {
 			add_action( 'wcs_before_early_renewal_setup_cart_subscription', array( __CLASS__, 'start_renewal_cart_setup' ) );
 			add_action( 'wcs_after_early_renewal_setup_cart_subscription', array( __CLASS__, 'end_renewal_cart_setup' ) );
 		}
+	}
+
+	/**
+	 * Stops the pay-for-order form paying an order when a product's subscription limit has been reached.
+	 *
+	 * WooCommerce does not check if the order's products can still be purchased when that form is submitted.
+	 * An error notice stops it processing the payment.
+	 *
+	 * @since 9.5.0
+	 *
+	 * @param WC_Order $order The order being paid.
+	 */
+	public static function validate_order_pay_limits( $order ) {
+		$product = self::get_limited_product_in_order( $order );
+
+		if ( $product ) {
+			wc_add_notice( self::get_order_limit_message( $product ), 'error' );
+		}
+	}
+
+	/**
+	 * Stops the Store API paying an order when a product's subscription limit has been reached.
+	 *
+	 * Runs for block checkout, and for the Store API endpoint that pays an existing order without the cart.
+	 *
+	 * @since 9.5.0
+	 *
+	 * @param WC_Order $order  The order being paid.
+	 * @param WP_Error $errors Validation errors. An error stops the payment.
+	 */
+	public static function validate_store_api_order_limits( $order, $errors ) {
+		if ( ! $errors instanceof WP_Error ) {
+			return;
+		}
+
+		$product = self::get_limited_product_in_order( $order );
+
+		if ( $product ) {
+			$errors->add( 'woocommerce_subscriptions_product_limited', self::get_order_limit_message( $product ) );
+		}
+	}
+
+	/**
+	 * Checks if a product's subscription limit stops the customer paying a parent order.
+	 *
+	 * The order's own subscriptions are set aside while the order awaits payment, and so is the subscription a
+	 * resubscribe order replaces. Every other subscription the customer has counts towards the limit.
+	 *
+	 * Switch orders are not checked. They replace the subscription being switched, and while the customer has that
+	 * subscription, buying another one is already refused.
+	 *
+	 * @internal
+	 * @since 9.5.0
+	 *
+	 * @param int      $product_id The product ID. For a variation, the variable product's ID.
+	 * @param WC_Order $order      The order being paid.
+	 * @return bool True if the limit stops the customer paying the order.
+	 */
+	public static function is_product_limited_for_order( $product_id, $order ) {
+		$product = wc_get_product( $product_id );
+
+		if ( ! $product || ! $order instanceof WC_Order || ! $order->get_customer_id() ) {
+			return false;
+		}
+
+		if ( ! wcs_order_contains_subscription( $order, 'parent' ) || wcs_order_contains_switch( $order ) ) {
+			return false;
+		}
+
+		$excluded_subscription_ids = array_merge(
+			self::get_order_subscriptions_awaiting_payment( $order, $product->get_id() ),
+			array_keys( wcs_get_subscriptions_for_resubscribe_order( $order ) )
+		);
+
+		return wcs_is_product_limited_for_user( $product, $order->get_customer_id(), $excluded_subscription_ids );
+	}
+
+	/**
+	 * Gets the first product in an order whose subscription limit stops the customer paying the order.
+	 *
+	 * @param WC_Order $order The order being paid.
+	 * @return WC_Product|null
+	 */
+	private static function get_limited_product_in_order( $order ) {
+		if ( ! $order instanceof WC_Order ) {
+			return null;
+		}
+
+		foreach ( $order->get_items() as $item ) {
+			$product = $item instanceof WC_Order_Item_Product ? wc_get_product( $item->get_product_id() ) : false;
+
+			if ( ! $product || ! WC_Subscriptions_Product::is_subscription( $product ) || 'no' === wcs_get_product_limitation( $product ) ) {
+				continue;
+			}
+
+			if ( self::is_product_limited_for_order( $product->get_id(), $order ) ) {
+				return $product;
+			}
+		}
+
+		return null;
+	}
+
+	/**
+	 * Gets the error shown when a product's subscription limit stops the customer paying an order.
+	 *
+	 * @param WC_Product $product The limited product.
+	 * @return string
+	 */
+	private static function get_order_limit_message( $product ) {
+		return sprintf(
+			/* translators: %s: product name */
+			__( 'You already have a subscription to "%s", so this order cannot be paid for. Please contact us if you need assistance.', 'woocommerce-subscriptions' ),
+			esc_html( $product->get_name() )
+		);
 	}
 
 	/**
@@ -386,31 +507,55 @@ class WCS_Limiter {
 		}
 
 		$order_id = ! empty( WC()->session->order_awaiting_payment ) ? WC()->session->order_awaiting_payment : $wp->query_vars['order-pay'];
-		$order    = wc_get_order( absint( $order_id ) );
 
-		if ( is_object( $order ) && $order->has_status( array( 'pending', 'failed' ) ) ) {
-			foreach ( $order->get_items() as $item ) {
+		self::$order_awaiting_payment_for_product[ $product_id ] = self::get_order_subscriptions_awaiting_payment( wc_get_order( absint( $order_id ) ), $product_id );
 
-				// If this order contains the product we're interested in, continue finding a related subscription.
-				if ( $item['product_id'] == $product_id || $item['variation_id'] == $product_id ) {
-					$subscriptions = wcs_get_subscriptions(
-						array(
-							'order_id'            => $order->get_id(),
-							'subscription_status' => array( 'active', 'pending', 'on-hold' ),
-						)
-					);
+		return self::$order_awaiting_payment_for_product[ $product_id ];
+	}
 
-					foreach ( $subscriptions as $subscription ) {
-						// Check that the subscription has the product we're interested in.
-						if ( $subscription->has_product( $product_id ) && $subscription->needs_payment() && ! in_array( $subscription->get_id(), self::$order_awaiting_payment_for_product[ $product_id ], true ) ) {
-							self::$order_awaiting_payment_for_product[ $product_id ][] = $subscription->get_id();
-						}
+	/**
+	 * Gets the IDs of an order's subscriptions to a product that are awaiting payment.
+	 *
+	 * Only an order with a status that accepts payment (pending or failed by default) has subscriptions awaiting payment.
+	 *
+	 * @param WC_Order|false $order      The order.
+	 * @param int            $product_id The product ID.
+	 * @return int[]
+	 */
+	private static function get_order_subscriptions_awaiting_payment( $order, $product_id ) {
+		$subscription_ids = array();
+
+		if ( ! $order instanceof WC_Order ) {
+			return $subscription_ids;
+		}
+
+		$payable_statuses = apply_filters( 'woocommerce_valid_order_statuses_for_payment', array( 'pending', 'failed' ), $order );
+
+		if ( ! $order->has_status( is_array( $payable_statuses ) ? $payable_statuses : array( 'pending', 'failed' ) ) ) {
+			return $subscription_ids;
+		}
+
+		foreach ( $order->get_items() as $item ) {
+
+			// If this order contains the product we're interested in, continue finding a related subscription.
+			if ( $item['product_id'] == $product_id || $item['variation_id'] == $product_id ) {
+				$subscriptions = wcs_get_subscriptions(
+					array(
+						'order_id'            => $order->get_id(),
+						'subscription_status' => array( 'active', 'pending', 'on-hold' ),
+					)
+				);
+
+				foreach ( $subscriptions as $subscription ) {
+					// Check that the subscription has the product we're interested in.
+					if ( $subscription->has_product( $product_id ) && $subscription->needs_payment() && ! in_array( $subscription->get_id(), $subscription_ids, true ) ) {
+						$subscription_ids[] = $subscription->get_id();
 					}
 				}
 			}
 		}
 
-		return self::$order_awaiting_payment_for_product[ $product_id ];
+		return $subscription_ids;
 	}
 
 	/**

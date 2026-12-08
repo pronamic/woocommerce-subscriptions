@@ -123,12 +123,9 @@ class Bootstrap {
 	 *      "Run now" button.
 	 *   3. ScheduleManager handler bindings always register so the
 	 *      SCAN_BATCH chain works for run-now invocations.
-	 *   4. Recurring DAILY_SCAN registration is reconciled against the
-	 *      merchant nightly-scan option on every Bootstrap run — see
-	 *      `ScheduleManager::reconcile_daily_schedule()`. Both UI
-	 *      surfaces redirect after writing the option, so the very
-	 *      next request lands here again with the new value and the
-	 *      schedule converges.
+	 *   4. Admin requests repair the recurring DAILY_SCAN action based on
+	 *      the stored nightly-scan option. ScheduleManager also reconciles
+	 *      whenever WordPress saves a change to that option.
 	 *
 	 * @return void
 	 */
@@ -149,18 +146,14 @@ class Bootstrap {
 
 		$schedule_manager = new ScheduleManager();
 		$schedule_manager->register();
-		// Bootstrap runs on every admin request, so reconciling here is
-		// enough — both UI surfaces (the in-tab button and the WC
-		// settings form) `wp_safe_redirect()` after writing the option,
-		// and the redirect is a fresh request that lands here again
-		// with the new option value.
-		$schedule_manager->reconcile_daily_schedule();
 
 		// Admin surface — only in wp-admin. The Status tab hooks into
 		// WooCommerce > Status via `woocommerce_admin_status_tabs`.
 		// Meaningless on the frontend request path, so skipping the
 		// registration keeps non-admin requests clean.
 		if ( is_admin() ) {
+			$schedule_manager->reconcile_daily_schedule();
+
 			add_action( 'admin_enqueue_scripts', array( $this, 'enqueue_admin_assets' ) );
 			// AjaxController lazy-constructs the CandidatesListTable inside
 			// its AJAX handlers — by then the wp-admin screen context is

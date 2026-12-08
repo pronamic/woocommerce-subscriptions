@@ -266,10 +266,20 @@ class WCS_Early_Renewal_Modal_Handler {
 		// Paid early renewals trigger the subscription payment complete hooks, extend next payment dates and reset suspension counts and user roles.
 		// Orders which are on-hold (manual payment or auth/capture gateways) will be handled when the order eventually is marked as payment complete (process/completed).
 		if ( $renewal_order->is_paid() ) {
-			// Trigger the subscription payment complete hooks and reset suspension counts and user roles.
-			$subscription->payment_complete();
+			// Gateways which mark the order paid while charging have already had it completed by WCS_Cart_Early_Renewal::maybe_record_subscription_payment().
+			$renewal_already_completed = $renewal_order->meta_exists( WCS_Cart_Early_Renewal::SUBSCRIPTION_DATES_UPDATED_META_KEY );
 
-			wcs_update_dates_after_early_renewal( $subscription, $renewal_order );
+			if ( ! $renewal_already_completed ) {
+				// Trigger the subscription payment complete hooks and reset suspension counts and user roles.
+				$subscription->payment_complete();
+
+				wcs_update_dates_after_early_renewal( $subscription, $renewal_order );
+
+				// Stop later status transitions of this order from completing the renewal again.
+				$renewal_order->update_meta_data( WCS_Cart_Early_Renewal::SUBSCRIPTION_DATES_UPDATED_META_KEY, wc_bool_to_string( true ) );
+				$renewal_order->save();
+			}
+
 			wc_add_notice( __( 'Your early renewal order was successful.', 'woocommerce-subscriptions' ), 'success' );
 		}
 

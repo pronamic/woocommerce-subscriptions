@@ -380,9 +380,28 @@ class WCS_Template_Loader {
 	 */
 	public static function get_variable_subscription_add_to_cart() {
 		global $product;
+		static $attached_gallery_defaults = array();
 
 		// Enqueue variation scripts
 		wp_enqueue_script( 'wc-add-to-cart-variation' );
+
+		$product_id = $product->get_id();
+		if ( ! isset( $attached_gallery_defaults[ $product_id ] ) && function_exists( 'wc_get_product_gallery_html' ) ) {
+			// Core needs the parent gallery to reset variation gallery swaps.
+			// @see woocommerce_variable_add_to_cart()
+			$gallery_json = wp_json_encode( wc_get_product_gallery_html( $product ), JSON_HEX_TAG );
+			if ( false !== $gallery_json ) {
+				$attached = wp_add_inline_script(
+					'wc-add-to-cart-variation',
+					sprintf( '(window.wc_variation_gallery_defaults = window.wc_variation_gallery_defaults || {})[%d] = %s;', $product_id, $gallery_json ),
+					'before'
+				);
+
+				if ( $attached ) {
+					$attached_gallery_defaults[ $product_id ] = true;
+				}
+			}
+		}
 
 		// Get Available variations?
 		$get_variations = count( $product->get_children() ) <= apply_filters( 'woocommerce_ajax_variation_threshold', 30, $product );

@@ -16,6 +16,7 @@ class WC_REST_Subscriptions_V2_Controller extends WC_REST_Orders_V2_Controller {
 	use WCS_REST_Payment_Method_Meta;
 	use WCS_REST_Source_Order_Permission;
 	use WCS_REST_Parent_Order_Permission;
+	use WCS_REST_Subscription_Meta;
 
 	/**
 	 * @var string Route base.
@@ -305,11 +306,7 @@ class WC_REST_Subscriptions_V2_Controller extends WC_REST_Orders_V2_Controller {
 					}
 					break;
 				case 'meta_data':
-					if ( is_array( $value ) ) {
-						foreach ( $value as $meta ) {
-							$subscription->update_meta_data( $meta['key'], $meta['value'], isset( $meta['id'] ) ? $meta['id'] : '' );
-						}
-					}
+					$this->update_subscription_meta_data( $subscription, $value );
 					break;
 				default:
 					if ( is_callable( [ $subscription, "set_{$key}" ] ) ) {

@@ -1,4 +1,7 @@
 <?php
+
+use Automattic\WooCommerce_Subscriptions\Internal\Utilities\Order_Ids;
+
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
@@ -163,6 +166,12 @@ class WCS_Related_Order_Store_Cached_CPT extends WCS_Related_Order_Store_CPT imp
 
 				// We do this here rather than in get_related_order_ids_from_cache(), because we want to make sure the new persistent cache is updated too.
 				$related_order_ids = get_transient( $transient_key );
+
+				// A malformed legacy cache is a miss, so rebuild it from the relationships instead of trusting any of it.
+				if ( false !== $related_order_ids && ! $this->is_valid_order_id_list( $related_order_ids ) ) {
+					delete_transient( $transient_key );
+					$related_order_ids = false;
+				}
 			} else {
 				$related_order_ids = false;
 			}
@@ -170,6 +179,7 @@ class WCS_Related_Order_Store_Cached_CPT extends WCS_Related_Order_Store_CPT imp
 			if ( false === $related_order_ids ) {
 				$related_order_ids = parent::get_related_order_ids( $subscription, $relation_type ); // No data in transient, query directly.
 			} else {
+				$related_order_ids = array_map( 'intval', $related_order_ids );
 				rsort( $related_order_ids ); // Queries are ordered from newest ID to oldest, so make sure the transient value is too.
 				delete_transient( $transient_key ); // We migrate the data to our new cache so can delete the old one.
 			}
@@ -223,7 +233,7 @@ class WCS_Related_Order_Store_Cached_CPT extends WCS_Related_Order_Store_CPT imp
 	 * @param WC_Subscription|int $subscription  The subscription to fetch related orders.
 	 * @param string              $relation_type The relationship between the subscription and the orders. Must be 'renewal', 'switch' or 'resubscribe.
 	 *
-	 * @return string|array An array of related orders in the cache, or an empty string when no matching row is found for the given key, meaning it's cache is not set yet or has been deleted
+	 * @return string|array An array of related orders in the cache, or an empty string when no matching row is found for the given key, meaning it's cache is not set yet or has been deleted, or when the cached value is malformed and must be rebuilt
 	 */
 	public function get_related_order_ids_from_cache( $subscription, $relation_type ) {
 		$subscription = is_object( $subscription ) ? $subscription : wcs_get_subscription( $subscription );
@@ -236,7 +246,28 @@ class WCS_Related_Order_Store_Cached_CPT extends WCS_Related_Order_Store_CPT imp
 
 		$related_orders = $meta_data ? maybe_unserialize( $meta_data->meta_value ) : '';
 
-		return is_array( $related_orders ) ? $related_orders : '';
+		if ( ! is_array( $related_orders ) ) {
+			return '';
+		}
+
+		// Only this store writes valid IDs, so any invalid element means the whole cache is untrustworthy.
+		// Report a miss so get_related_order_ids() rebuilds it from the relationships and overwrites it.
+		if ( ! $this->is_valid_order_id_list( $related_orders ) ) {
+			return '';
+		}
+
+		return array_map( 'intval', $related_orders );
+	}
+
+	/**
+	 * Checks whether a cached value is an array containing only valid order IDs.
+	 *
+	 * @param mixed $related_order_ids The cached value.
+	 *
+	 * @return bool
+	 */
+	private function is_valid_order_id_list( $related_order_ids ) {
+		return Order_Ids::is_valid_list( $related_order_ids );
 	}
 
 	/**

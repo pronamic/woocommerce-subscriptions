@@ -302,24 +302,23 @@ class WC_Subscriptions_Cart_Validator {
 	 * Acts as the last-mile defence for code paths that bypass `can_add_product_to_cart` (Store API,
 	 * programmatic `WC()->cart->add_to_cart()` from extensions, restored session carts).
 	 *
-	 * Skips per-product limits on the order-received page and for the PayPal API handler so post-payment
-	 * confirmation and PayPal IPN callback hydration do not surface limit notices. This mirrors two of the
-	 * three context bypasses in `WCS_Limiter::is_product_limited`; the third bypass there
-	 * (`order_awaiting_payment_for_product()`) is not duplicated because Layer 3 already exempts
-	 * "control item + zero plain" carts, which is the shape produced by pay-for-order flows.
+	 * Unlike `WCS_Limiter::is_product_limited()`, this does not skip requests that look like the
+	 * order-received page or the PayPal API handler. Those checks match text in the request URI,
+	 * which the customer controls. On a real thank-you page this hook fires only when a block
+	 * preloads Store API cart data. By then the cart is empty, and the Store API discards notices
+	 * from that preload.
+	 *
+	 * Pay-for-order carts hold initial-payment items. The rules below allow them, but the order they
+	 * pay is still checked against the limit, because the limiter skips the same request URIs.
 	 *
 	 * @since 8.8.0
+	 * @since 9.5.0 No longer skips requests whose URI contains "order-received" or "wc-api/wcs_paypal".
+	 *              Checks the limit for the order behind initial-payment items.
 	 */
 	public static function validate_subscription_limits() {
 		$cart = WC()->cart;
 
 		if ( ! $cart || empty( $cart->cart_contents ) ) {
-			return;
-		}
-
-		// The confirmation-page exemptions apply to product limits. A renewal must always be paid for on its own.
-		$has_mixed_renewal = self::renewal_cart_has_other_items( $cart );
-		if ( ! $has_mixed_renewal && ( wcs_is_order_received_page() || wcs_is_paypal_api_page() ) ) {
 			return;
 		}
 
@@ -332,7 +331,7 @@ class WC_Subscriptions_Cart_Validator {
 		}
 
 		// A renewal has to be paid for on its own: checkout rebuilds the renewal order from the whole cart.
-		if ( $has_mixed_renewal ) {
+		if ( self::renewal_cart_has_other_items( $cart ) ) {
 			wc_add_notice( __( 'Your cart contains a subscription renewal and other products, which have to be checked out separately. Remove the other products to continue with the renewal, or remove the renewal to continue with the other products.', 'woocommerce-subscriptions' ), 'error' );
 			return;
 		}
@@ -367,12 +366,26 @@ class WC_Subscriptions_Cart_Validator {
 			//   `wcs_is_product_limited_for_user()`, which honours the active/on-hold/pending-cancel
 			//   matrix for `active` limits and the `any`-status matrix for `any` limits, plus the
 			//   `woocommerce_subscriptions_product_limited_for_user` filter).
+			// - Initial-payment items with no conflict are then checked against the limit for the
+			//   order they pay, with that order's own subscriptions set aside.
 			if ( $control_count >= 1 && $plain_count >= 1 ) {
 				$has_conflict = true;
 			} elseif ( $plain_count > 1 ) {
 				$has_conflict = true;
 			} elseif ( 1 === $plain_count && $user_id && wcs_is_product_limited_for_user( $group_id, $user_id ) ) {
 				$has_conflict = true;
+			}
+
+			if ( ! $has_conflict && ! empty( $group['initial_payment'] ) && self::is_initial_payment_limited( $cart, $group['initial_payment'], $group_id ) ) {
+				wc_add_notice(
+					sprintf(
+						/* translators: %s: product name */
+						__( 'You already have a subscription to "%s". Please remove it from your cart to continue.', 'woocommerce-subscriptions' ),
+						esc_html( self::get_display_product( $product )->get_name() )
+					),
+					'error'
+				);
+				continue;
 			}
 
 			if ( ! $has_conflict ) {
@@ -390,6 +403,27 @@ class WC_Subscriptions_Cart_Validator {
 				'error'
 			);
 		}
+	}
+
+	/**
+	 * Checks if a product's subscription limit stops the customer paying the order behind initial-payment cart items.
+	 *
+	 * @param WC_Cart  $cart       The cart.
+	 * @param string[] $item_keys  Keys of the product's initial-payment cart items.
+	 * @param int      $product_id The product ID. For a variation, the variable product's ID.
+	 * @return bool
+	 */
+	private static function is_initial_payment_limited( $cart, $item_keys, $product_id ) {
+		foreach ( $item_keys as $item_key ) {
+			$order_id = isset( $cart->cart_contents[ $item_key ]['subscription_initial_payment']['order_id'] ) ? absint( $cart->cart_contents[ $item_key ]['subscription_initial_payment']['order_id'] ) : 0;
+			$order    = $order_id ? wc_get_order( $order_id ) : false;
+
+			if ( $order && WCS_Limiter::is_product_limited_for_order( $product_id, $order ) ) {
+				return true;
+			}
+		}
+
+		return false;
 	}
 
 	/**

@@ -668,7 +668,7 @@ class CandidatesListTable extends WP_List_Table {
 		$search = $this->current_search_term();
 		if ( '' !== $search && ctype_digit( $search ) ) {
 			// Numeric search → direct sub-id lookup, single row when found.
-			$sub = wcs_get_subscription( (int) $search );
+			$sub = wcs_is_subscription( (int) $search ) ? wcs_get_subscription( (int) $search ) : false;
 			if ( $sub instanceof WC_Subscription ) {
 				$this->items = array( array( 'subscription_id' => $sub->get_id() ) );
 				$this->set_pagination_args(

@@ -522,6 +522,10 @@ class WCS_Gifting {
 		$is_gifted_subscription = false;
 
 		if ( is_int( $subscription ) ) {
+			if ( ! wcs_is_subscription( $subscription ) ) {
+				return false;
+			}
+
 			$subscription = wcs_get_subscription( $subscription );
 		}
 

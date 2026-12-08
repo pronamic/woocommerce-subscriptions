@@ -1,6 +1,6 @@
 <?php
 /**
- * Handles the initial payment for a pending subscription via the cart.
+ * Handles initial payment through the cart for pending/on-hold subscription groups.
  *
  * @package WooCommerce Subscriptions
  * @subpackage WCS_Cart_Initial_Payment
@@ -8,6 +8,8 @@
  * @author Prospress
  * @since 1.0.0 - Migrated from WooCommerce Subscriptions v2.0
  */
+
+use Automattic\WooCommerce_Subscriptions\Internal\Checkout\Parent_Order_Retry;
 
 class WCS_Cart_Initial_Payment extends WCS_Cart_Renewal {
 
@@ -32,7 +34,10 @@ class WCS_Cart_Initial_Payment extends WCS_Cart_Renewal {
 	}
 
 	/**
-	 * Setup the cart for paying for a delayed initial payment for a subscription.
+	 * Set up a pending/on-hold initial group for delayed payment through the cart.
+	 *
+	 * Switch parents keep native switch/saved-order payment. Active or ended groups are refused before setup;
+	 * completed reconstruction is validated before restoring the parent association and cart hash.
 	 *
 	 * @since 1.0.0 - Migrated from WooCommerce Subscriptions v2.0
 	 */
@@ -50,7 +55,7 @@ class WCS_Cart_Initial_Payment extends WCS_Cart_Renewal {
 		$order_id  = absint( $wp->query_vars['order-pay'] );
 		$order     = wc_get_order( $order_id );
 
-		if ( ! $order instanceof WC_Order || ! hash_equals( $order->get_order_key(), $order_key ) || ! $order->has_status( array( 'pending', 'failed' ) ) || ! wcs_order_contains_subscription( $order, 'parent' ) || wcs_order_contains_subscription( $order, 'resubscribe' ) ) {
+		if ( ! $order instanceof WC_Order || ! hash_equals( $order->get_order_key(), $order_key ) || ! $order->has_status( array( 'pending', 'failed' ) ) || ! wcs_order_contains_subscription( $order, 'parent' ) || wcs_order_contains_subscription( $order, array( 'resubscribe', 'switch' ) ) ) {
 			return;
 		}
 
@@ -74,6 +79,8 @@ class WCS_Cart_Initial_Payment extends WCS_Cart_Renewal {
 			return;
 		}
 
+		$subscription_error = is_user_logged_in() && current_user_can( 'pay_for_order', $order_id ) ? Parent_Order_Retry::get_subscription_error( $order ) : null;
+
 		if ( ! is_user_logged_in() ) {
 			// Allow the customer to login first and then redirect them back.
 			$redirect = add_query_arg(
@@ -87,6 +94,9 @@ class WCS_Cart_Initial_Payment extends WCS_Cart_Renewal {
 			wc_add_notice( __( 'That doesn\'t appear to be your order.', 'woocommerce-subscriptions' ), 'error' );
 
 			$redirect = get_permalink( wc_get_page_id( 'myaccount' ) );
+		} elseif ( $subscription_error ) {
+			wc_add_notice( $subscription_error->get_error_message(), 'error' );
+			$redirect = $order->get_view_order_url();
 		} else {
 			$subscriptions = wcs_get_subscriptions_for_order( $order );
 			do_action( 'wcs_before_parent_order_setup_cart', $subscriptions, $order );
@@ -102,7 +112,9 @@ class WCS_Cart_Initial_Payment extends WCS_Cart_Renewal {
 			do_action( 'wcs_after_parent_order_setup_cart', $subscriptions, $order );
 
 			// Store order's ID in the session so it can be re-used after payment
-			$this->set_order_awaiting_payment( $order_id );
+			if ( Parent_Order_Retry::validate_cart( $order_id ) && Parent_Order_Retry::cart_matches_order( $order ) ) {
+				$this->set_order_awaiting_payment( $order_id );
+			}
 			$redirect = wc_get_checkout_url();
 		}
 
@@ -110,6 +122,52 @@ class WCS_Cart_Initial_Payment extends WCS_Cart_Renewal {
 			wp_safe_redirect( $redirect );
 			exit;
 		}
+	}
+
+	/**
+	 * Keep supplied quantities visible to validation while retaining inherited locked-price loading.
+	 *
+	 * @since 9.5.0
+	 * @param array  $cart_item_session_data Cart item session data.
+	 * @param array  $cart_item              Cart item data.
+	 * @param string $key                    Cart item key.
+	 * @return array
+	 */
+	public function get_cart_item_from_session( $cart_item_session_data, $cart_item, $key ) {
+		$quantity = $cart_item_session_data['quantity'] ?? null;
+		$result   = parent::get_cart_item_from_session( $cart_item_session_data, $cart_item, $key );
+		if ( null !== $quantity ) {
+			$result['quantity'] = $quantity;
+		}
+		return $result;
+	}
+
+	/**
+	 * Leave an invalid complete cart's source hash untouched until checkout validates it.
+	 *
+	 * Loading does not clear carts or detach session IDs. Complete-cart validation later clears changed marked
+	 * carts, detaches changed unmarked carts, or refuses unchanged active/ended groups.
+	 *
+	 * @since 9.5.0
+	 * @param mixed $cart Loaded cart.
+	 */
+	public function restore_order_awaiting_payment( $cart ) {
+		$order = $cart instanceof WC_Cart ? Parent_Order_Retry::get_cart_order() : false;
+		if ( $order && ( ! Parent_Order_Retry::cart_matches_order( $order ) || Parent_Order_Retry::get_subscription_error( $order ) ) ) {
+			return;
+		}
+		parent::restore_order_awaiting_payment( $cart );
+	}
+
+	/**
+	 * An earlier checkout refusal must not save the original order's cart hash.
+	 *
+	 * @since 9.5.0
+	 * @param mixed $order Incoming order selection.
+	 * @return mixed
+	 */
+	public function update_cart_hash( $order ) {
+		return is_wp_error( $order ) ? $order : parent::update_cart_hash( $order );
 	}
 
 	/**
@@ -165,6 +223,6 @@ class WCS_Cart_Initial_Payment extends WCS_Cart_Renewal {
 	 */
 	public function should_honor_subscription_prices( $cart_item ) {
 		$order = $this->get_order( $cart_item );
-		return $order && $order->meta_exists( '_manual_price_increases_locked' );
+		return $order && $order->has_status( array( 'pending', 'failed' ) ) && $order->meta_exists( '_manual_price_increases_locked' );
 	}
 }

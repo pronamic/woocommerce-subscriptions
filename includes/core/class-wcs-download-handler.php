@@ -116,7 +116,12 @@ class WCS_Download_Handler {
 			return;
 		}
 
-		$subscription = wcs_get_subscription( $item->get_order_id() );
+		$order_id = $item->get_order_id();
+		if ( ! wcs_is_subscription( $order_id ) ) {
+			return;
+		}
+
+		$subscription = wcs_get_subscription( $order_id );
 
 		if ( ! $subscription ) {
 			return;

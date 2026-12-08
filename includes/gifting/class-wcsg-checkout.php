@@ -29,6 +29,20 @@ class WCSG_Checkout {
 	private static $is_store_api_checkout_submission = false;
 
 	/**
+	 * The Store API request currently being served.
+	 *
+	 * @var WP_REST_Request|null
+	 */
+	private static $store_api_request = null;
+
+	/**
+	 * Whether the customer currently carries a private resubscribe address for this submission.
+	 *
+	 * @var bool
+	 */
+	private static $applied_resubscribe_address = false;
+
+	/**
 	 * Whether a withheld shipping address has been put on the session customer during this request.
 	 *
 	 * @var bool
@@ -79,10 +93,19 @@ class WCSG_Checkout {
 	private static $tax_calculation_cart_contents = null;
 
 	/**
+	 * The order about to resolve its location for line-item tax calculation.
+	 *
+	 * @var WC_Order|null
+	 */
+	private static $order_calculating_taxes;
+
+	/**
 	 * Setup hooks & filters, when the class is initialised.
 	 */
 	public static function init() {
 		add_filter( 'woocommerce_customer_taxable_address', __CLASS__ . '::maybe_use_resubscribe_tax_location', 10, 2 );
+		add_action( 'woocommerce_store_api_checkout_update_order_from_request', __CLASS__ . '::note_store_api_pricing_order', PHP_INT_MIN );
+		add_action( 'woocommerce_order_before_calculate_taxes', __CLASS__ . '::note_order_calculating_taxes', PHP_INT_MAX, 2 );
 		add_filter( 'woocommerce_order_get_tax_location', __CLASS__ . '::maybe_use_resubscribe_tax_location', 10, 2 );
 		add_filter( 'woocommerce_cart_shipping_packages', __CLASS__ . '::maybe_use_withheld_package_destinations', 100 );
 		add_action( 'woocommerce_after_calculate_totals', __CLASS__ . '::maybe_restore_checkout_tax_context_after_totals', PHP_INT_MAX );
@@ -115,10 +138,10 @@ class WCSG_Checkout {
 		add_filter( 'rest_request_before_callbacks', __CLASS__ . '::note_store_api_request', 10, 3 );
 		add_filter( 'rest_dispatch_request', __CLASS__ . '::note_store_api_order_pay_request', 10, 2 );
 		add_filter( 'rest_request_after_callbacks', __CLASS__ . '::maybe_restore_store_api_orders', 15 );
-		add_filter( 'rest_request_after_callbacks', __CLASS__ . '::forget_store_api_request', 20 );
+		add_filter( 'rest_request_after_callbacks', __CLASS__ . '::forget_store_api_request', 20, 3 );
 		// Checkout preloading calls the controller without the REST request hooks.
 		add_filter( 'woocommerce_hydration_dispatch_request', __CLASS__ . '::note_store_api_hydration_request', 10, 2 );
-		add_filter( 'woocommerce_hydration_request_after_callbacks', __CLASS__ . '::forget_store_api_request', 20 );
+		add_filter( 'woocommerce_hydration_request_after_callbacks', __CLASS__ . '::forget_store_api_request', 20, 3 );
 		add_action( 'woocommerce_checkout_order_created', __CLASS__ . '::note_order_created' );
 		add_action( 'woocommerce_store_api_checkout_order_processed', __CLASS__ . '::note_order_created' );
 		add_action( 'woocommerce_store_api_checkout_order_processed', __CLASS__ . '::maybe_ship_store_api_order_to_withheld_address', 5 );
@@ -128,12 +151,40 @@ class WCSG_Checkout {
 		add_action( 'woocommerce_before_calculate_totals', __CLASS__ . '::maybe_calculate_totals_from_withheld_address' );
 		add_action( 'woocommerce_before_customer_object_save', __CLASS__ . '::maybe_discard_shipping_address_changes' );
 		add_action( 'woocommerce_after_customer_object_save', __CLASS__ . '::maybe_reapply_withheld_address', PHP_INT_MAX );
+		add_filter( 'woocommerce_get_order_address', __CLASS__ . '::maybe_supply_retry_validation_fields', 10, 3 );
+		add_action( 'woocommerce_store_api_checkout_update_order_meta', __CLASS__ . '::restore_customer_after_order_selection', PHP_INT_MIN );
+		add_action( 'woocommerce_before_order_object_save', __CLASS__ . '::maybe_restore_new_draft_shipping', 1 );
 		add_action( 'woocommerce_before_order_object_save', __CLASS__ . '::maybe_keep_blank_renewal_shipping_address' );
 		add_action( 'woocommerce_before_order_object_save', __CLASS__ . '::maybe_keep_store_api_resubscribe_destination' );
 		add_filter( 'woocommerce_checkout_posted_data', __CLASS__ . '::maybe_remove_posted_shipping_fields' );
 		add_action( 'woocommerce_checkout_create_order', __CLASS__ . '::maybe_ship_order_to_withheld_address', 100 );
 		add_filter( 'woocommerce_shipping_packages', __CLASS__ . '::maybe_withhold_package_destinations' );
 		add_filter( 'woocommerce_shipping_show_shipping_calculator', __CLASS__ . '::maybe_hide_shipping_calculator' );
+	}
+
+	/**
+	 * Record the selected checkout order so its coupons and items use the same tax location.
+	 *
+	 * @internal
+	 * @param WC_Order $order Order selected by checkout.
+	 */
+	public static function note_store_api_pricing_order( $order ) {
+		if ( self::$is_store_api_checkout_submission && $order instanceof WC_Order && wcs_cart_contains_resubscribe() ) {
+			$attributes = self::$store_api_request->get_attributes();
+			$attributes['woocommerce_subscriptions_gift_pricing_order'] = $order;
+			self::$store_api_request->set_attributes( $attributes );
+		}
+	}
+
+	/**
+	 * Remembers which order is about to calculate tax on its items.
+	 *
+	 * @internal
+	 * @param array    $args  Tax location arguments.
+	 * @param WC_Order $order Order being priced.
+	 */
+	public static function note_order_calculating_taxes( $args, $order ) {
+		self::$order_calculating_taxes = $order;
 	}
 
 	/**
@@ -146,6 +197,11 @@ class WCSG_Checkout {
 	 * @return array
 	 */
 	public static function maybe_use_resubscribe_tax_location( $location, $subject = null ) {
+		$pricing_order = $subject instanceof WC_Order && self::$order_calculating_taxes === $subject;
+		if ( $pricing_order ) {
+			self::$order_calculating_taxes = null;
+		}
+
 		if ( null === $subject || ! is_array( $location ) || ! wcs_cart_contains_resubscribe() ) {
 			return $location;
 		}
@@ -160,7 +216,10 @@ class WCSG_Checkout {
 				return $location;
 			}
 
-			if ( $subject->get_customer_id() !== get_current_user_id() ) {
+			// Core compares the original billing or shop location before Gifting marks the order for pricing.
+			$attributes    = self::$store_api_request ? self::$store_api_request->get_attributes() : array();
+			$pricing_order = $pricing_order || ( $attributes['woocommerce_subscriptions_gift_pricing_order'] ?? null ) === $subject;
+			if ( ( ! $pricing_order && 'shipping' !== get_option( 'woocommerce_tax_based_on' ) ) || $subject->get_customer_id() !== get_current_user_id() ) {
 				return $location;
 			}
 
@@ -179,11 +238,15 @@ class WCSG_Checkout {
 		$customer = clone WC()->customer;
 		foreach ( array( 'country', 'state', 'postcode', 'city' ) as $field ) {
 			$customer->{"set_shipping_{$field}"}( $source->{"get_shipping_{$field}"}( 'edit' ) );
+			if ( $subject instanceof WC_Order ) {
+				// Core compares two order objects. Each must supply its own billing location to the tax provider.
+				$customer->{"set_billing_{$field}"}( $subject->{"get_billing_{$field}"}( 'edit' ) );
+			}
 		}
 
 		$address = $customer->get_taxable_address();
 		if ( ! is_array( $address ) || 4 !== count( $address ) ) {
-			$address = array_values( $location );
+			return $location;
 		}
 
 		if ( $subject instanceof WC_Order ) {
@@ -398,17 +461,25 @@ class WCSG_Checkout {
 			return $response;
 		}
 
-		// WordPress matches routes regardless of case, so the route is matched the same way.
-		if ( preg_match( '#^/wc/store(?:/v\\d+)?/(?:cart|checkout|batch)(?:/|$)#i', $request->get_route() ) ) {
-			self::$is_store_api_request             = true;
-			self::$is_store_api_checkout_submission = 'POST' === $request->get_method() && preg_match( '#^/wc/store(?:/v\\d+)?/checkout(?:/\\d+)?/?$#i', $request->get_route() );
+		$attributes = $request->get_attributes();
+		unset( $attributes['woocommerce_subscriptions_gift_pricing_order'], $attributes['woocommerce_subscriptions_private_gift_purchaser'], $attributes['woocommerce_subscriptions_gift_checkout_parent'], $attributes['woocommerce_subscriptions_gift_order_selected'] );
+		if ( self::$store_api_request && self::$store_api_request !== $request ) {
+			$attributes['woocommerce_subscriptions_gift_checkout_parent'] = self::$store_api_request;
+			self::restore_store_api_resubscribe_customer();
 		}
+		$request->set_attributes( $attributes );
+		self::set_store_api_request( $request );
 
 		// The order-pay route accepts a subscription as the "order" to pay and writes the request's addresses onto it.
 		// A gifted subscription whose shipping address is withheld from its purchaser is refused to them before the route runs.
 		// Anyone else gets the route's own answer, so the refusal reveals nothing about which subscriptions are gifts.
 		if ( preg_match( '#^/wc/store(?:/v\\d+)?/checkout/(\\d+)$#i', $request->get_route(), $matches ) ) {
-			$subscription = wcs_get_subscription( absint( $request['id'] ? $request['id'] : $matches[1] ) );
+			$order_id = absint( $request['id'] ? $request['id'] : $matches[1] );
+			if ( ! wcs_is_subscription( $order_id ) ) {
+				return $response;
+			}
+
+			$subscription = wcs_get_subscription( $order_id );
 			$user_id      = get_current_user_id();
 
 			if ( $subscription && $user_id && (int) $subscription->get_customer_id() === $user_id && WCSG_Recipient_Addresses::is_shipping_address_withheld( $subscription, $user_id ) ) {
@@ -421,6 +492,17 @@ class WCSG_Checkout {
 		}
 
 		return $response;
+	}
+
+	/**
+	 * Set the route flags from the request that is about to run or resume.
+	 *
+	 * @param WP_REST_Request|null $request Active request.
+	 */
+	private static function set_store_api_request( $request ) {
+		self::$store_api_request                = $request;
+		self::$is_store_api_request             = $request && preg_match( '#^/wc/store(?:/v\\d+)?/(?:cart|checkout|batch)(?:/|$)#i', $request->get_route() );
+		self::$is_store_api_checkout_submission = self::$is_store_api_request && 'POST' === $request->get_method() && preg_match( '#^/wc/store(?:/v\\d+)?/checkout(?:/\\d+)?/?$#i', $request->get_route() );
 	}
 
 	/**
@@ -536,20 +618,37 @@ class WCSG_Checkout {
 	}
 
 	/**
-	 * The Store API request has been answered. What the request applied to the session customer is still reverted when
-	 * WooCommerce saves it on shutdown; nothing else of the checkout behaviour is needed after this point.
+	 * Restores the purchaser's previous session shipping address after response filtering.
+	 * Renewal customer saves remain protected until shutdown.
 	 *
 	 * @since 9.4.0
 	 *
 	 * @param WP_REST_Response|WP_HTTP_Response|WP_Error|mixed $response The response so far.
+	 * @param array|null                                       $handler Matched route handler.
+	 * @param WP_REST_Request|null                             $request Request whose callbacks have finished.
 	 * @return WP_REST_Response|WP_HTTP_Response|WP_Error|mixed
 	 */
-	public static function forget_store_api_request( $response ) {
-		self::$is_store_api_request             = false;
-		self::$is_store_api_checkout_submission = false;
-		self::$checkout_cart                    = null;
-		self::$tax_calculation_cart_contents    = null;
-		self::$order_pay_shipping_before        = array();
+	public static function forget_store_api_request( $response, $handler = null, $request = null ) {
+		$parent  = null;
+		$request = $request ?? self::$store_api_request;
+		if ( $request instanceof WP_REST_Request ) {
+			self::restore_store_api_resubscribe_customer();
+			$attributes = $request->get_attributes();
+			$parent     = $attributes['woocommerce_subscriptions_gift_checkout_parent'] ?? null;
+			unset( $attributes['woocommerce_subscriptions_gift_pricing_order'], $attributes['woocommerce_subscriptions_private_gift_purchaser'], $attributes['woocommerce_subscriptions_gift_checkout_parent'], $attributes['woocommerce_subscriptions_gift_order_selected'] );
+			$request->set_attributes( $attributes );
+			if ( $parent instanceof WP_REST_Request && self::has_withheld_store_api_shipping_address( $parent ) ) {
+				self::set_store_api_request( $parent );
+				self::maybe_apply_withheld_address( WC()->customer );
+				return $response;
+			}
+		}
+
+		// Clear the finished request's state even when an unmarked checkout or batch resumes.
+		self::set_store_api_request( $parent instanceof WP_REST_Request ? $parent : null );
+		self::$checkout_cart                 = null;
+		self::$tax_calculation_cart_contents = null;
+		self::$order_pay_shipping_before     = array();
 
 		return $response;
 	}
@@ -594,38 +693,46 @@ class WCSG_Checkout {
 	}
 
 	/**
-	 * Finds the private source for an unchanged gift recipient in the supplied cart items.
+	 * Finds the private gift source in the supplied cart items.
 	 *
-	 * @param array|null $contents Cart items to inspect, or null for the current cart.
+	 * @param array|null $contents   Cart items to inspect, or null for the current cart.
+	 * @param bool       $all_items Whether every item must belong to the same gift.
 	 * @return WC_Subscription|null
 	 */
-	private static function get_withheld_resubscribe_source( $contents = null ) {
+	private static function get_withheld_resubscribe_source( $contents = null, $all_items = false ) {
 		$contents      = null === $contents ? WC()->cart->cart_contents : (array) $contents;
 		$full_contents = self::$checkout_cart['contents'] ?? WC()->cart->cart_contents;
+		$common_source = null;
 
 		foreach ( $contents as $item ) {
 			$source_id = is_array( $item ) ? ( $item['subscription_resubscribe']['subscription_id'] ?? null ) : null;
-			$source    = is_numeric( $source_id ) ? wcs_get_subscription( $source_id ) : false;
-
-			if ( ! $source || $source->get_customer_id() !== get_current_user_id() ) {
-				continue;
+			if ( $common_source && ( ! is_numeric( $source_id ) || (string) $common_source->get_id() !== (string) $source_id ) ) {
+				return null;
 			}
 
-			$recipient_email = $item['wcsg_gift_recipients_email'] ?? null;
-			if ( ! is_string( $recipient_email ) || (int) email_exists( $recipient_email ) !== absint( WCS_Gifting::get_recipient_user( $source ) ) ) {
-				continue;
+			$source = $common_source;
+			if ( ! $source && is_numeric( $source_id ) ) {
+				$source = wcs_get_subscription( $source_id );
+				if ( $source && ( $source->get_customer_id() !== get_current_user_id() || ! $source->get_shipping_country( 'edit' ) || ! WCSG_Recipient_Addresses::is_shipping_address_withheld( $source, get_current_user_id() ) ) ) {
+					$source = null;
+				}
 			}
 
-			if ( ! WCSG_Cart::has_allowed_recipient( $item, $full_contents ) || ! $source->get_shipping_country( 'edit' ) ) {
-				continue;
-			}
-
-			if ( WCSG_Recipient_Addresses::is_shipping_address_withheld( $source, get_current_user_id() ) ) {
-				return $source;
+			$email = is_array( $item ) ? ( $item['wcsg_gift_recipients_email'] ?? null ) : null;
+			if ( $source && is_string( $email )
+				&& (int) email_exists( $email ) === absint( WCS_Gifting::get_recipient_user( $source ) )
+				&& WCSG_Cart::has_allowed_recipient( $item, $full_contents )
+			) {
+				if ( ! $all_items ) {
+					return $source;
+				}
+				$common_source = $source;
+			} elseif ( $all_items ) {
+				return null;
 			}
 		}
 
-		return null;
+		return $common_source;
 	}
 
 	/**
@@ -648,8 +755,8 @@ class WCSG_Checkout {
 	/**
 	 * Prepares the recurring tax context and applies a withheld renewal address before totals.
 	 *
-	 * Renewals use the cart customer's address in memory, with saves restored by
-	 * maybe_discard_shipping_address_changes(). Resubscribes use the recurring context in the tax and package filters.
+	 * Renewals and eligible Store API retries temporarily use the gift destination on the cart customer.
+	 * The first resubscribe attempt uses the tax and shipping package filters.
 	 *
 	 * @since 9.4.0
 	 *
@@ -720,9 +827,19 @@ class WCSG_Checkout {
 	 * @param WC_Customer|null $customer The session customer.
 	 */
 	private static function maybe_apply_withheld_address( $customer ) {
-		$address = self::get_withheld_subscription_at_checkout() ? WCSG_Recipient_Addresses::get_withheld_cart_renewal_shipping_address() : null;
+		if ( ! self::is_cart_or_checkout_request() || ! WC()->cart instanceof WC_Cart || ! $customer instanceof WC_Customer ) {
+			return;
+		}
 
-		if ( ! $address || ! $customer instanceof WC_Customer ) {
+		$address                = WCSG_Recipient_Addresses::get_withheld_cart_renewal_shipping_address();
+		$is_resubscribe_address = false;
+
+		if ( ! $address ) {
+			$address                = self::mark_private_checkout_and_get_retry_address();
+			$is_resubscribe_address = (bool) $address;
+		}
+
+		if ( ! $address ) {
 			return;
 		}
 
@@ -735,6 +852,138 @@ class WCSG_Checkout {
 		}
 
 		self::$applied_withheld_address = true;
+		if ( $is_resubscribe_address ) {
+			self::$applied_resubscribe_address = true;
+		}
+	}
+
+	/**
+	 * Marks private checkout errors for masking, including on the first attempt. Returns the destination only for a retry.
+	 *
+	 * @return array|null Shipping fields to apply to the checkout customer.
+	 */
+	private static function mark_private_checkout_and_get_retry_address() {
+		if ( ! self::$is_store_api_checkout_submission || ! self::$store_api_request instanceof WP_REST_Request || ! preg_match( '#^/wc/store(?:/v\\d+)?/checkout/?$#i', self::$store_api_request->get_route() ) ) {
+			return null;
+		}
+
+		$source = self::get_withheld_resubscribe_source( null, true );
+		if ( ! $source ) {
+			return null;
+		}
+
+		// A checkout error can include cart data even on the first attempt.
+		$attributes = self::$store_api_request->get_attributes();
+		$attributes['woocommerce_subscriptions_private_gift_purchaser'] = get_current_user_id();
+		self::$store_api_request->set_attributes( $attributes );
+
+		if ( ! self::is_resubscribe_retry_for_source( $source ) ) {
+			return null;
+		}
+
+		return WCSG_Recipient_Addresses::get_stored_shipping_address( $source );
+	}
+
+	/**
+	 * Only a placed, payable attempt for this purchaser and gift needs a retry destination.
+	 *
+	 * @param WC_Subscription $source Private gift in the cart.
+	 * @return bool
+	 */
+	private static function is_resubscribe_retry_for_source( $source ) {
+		if ( ! empty( self::$store_api_request->get_attributes()['woocommerce_subscriptions_gift_order_selected'] ) ) {
+			return false;
+		}
+
+		$order_id = WC()->session ? absint( WC()->session->get( 'store_api_draft_order' ) ) : 0;
+		$order    = $order_id ? wc_get_order( $order_id ) : false;
+
+		if ( ! $order instanceof WC_Order || 'shop_order' !== $order->get_type() || 'store-api' !== $order->get_created_via() || $order->get_customer_id() !== get_current_user_id() || ! $order->has_status( array( 'pending', 'failed' ) ) || ! $order->needs_payment() ) {
+			return false;
+		}
+
+		$sources = WCS_Related_Order_Store::instance()->get_related_subscription_ids( $order, 'resubscribe' );
+		return in_array( $source->get_id(), (array) $sources, true ) && WCSG_Recipient_Addresses::is_shipping_address_withheld( $order, get_current_user_id() );
+	}
+
+	/**
+	 * Core has selected and synchronized the order. Later customer saves no longer need the gift destination.
+	 *
+	 * @internal
+	 * @param WC_Order|null $order Selected checkout order.
+	 */
+	public static function restore_customer_after_order_selection( $order = null ) {
+		if ( ! self::$store_api_request || ! self::has_withheld_store_api_shipping_address( self::$store_api_request ) ) {
+			return;
+		}
+		$attributes = self::$store_api_request->get_attributes();
+		$attributes['woocommerce_subscriptions_gift_pricing_order']  = $order;
+		$attributes['woocommerce_subscriptions_gift_order_selected'] = self::$applied_resubscribe_address && $order instanceof WC_Order ? $order : true;
+		self::$store_api_request->set_attributes( $attributes );
+		self::restore_store_api_resubscribe_customer();
+	}
+
+	/**
+	 * Supply missing contact fields from the purchaser's billing details while Core validates a reused order.
+	 * The stored shipping address and the fields used to price delivery stay on the gift order.
+	 *
+	 * @internal
+	 * @param array    $address Address returned by the order.
+	 * @param string   $type    Address type.
+	 * @param WC_Order $order   Order being read.
+	 * @return array
+	 */
+	public static function maybe_supply_retry_validation_fields( $address, $type, $order ) {
+		if ( 'shipping' !== $type || ! is_array( $address ) || self::$order_created || ! self::has_withheld_store_api_shipping_address() ) {
+			return $address;
+		}
+
+		$selected = self::$store_api_request->get_attributes()['woocommerce_subscriptions_gift_order_selected'] ?? null;
+		if ( $selected !== $order || ! $order instanceof WC_Order ) {
+			return $address;
+		}
+
+		foreach ( array( 'first_name', 'last_name', 'company', 'address_1', 'address_2', 'phone' ) as $field ) {
+			if ( '' === ( $address[ $field ] ?? '' ) ) {
+				$address[ $field ] = $order->{"get_billing_{$field}"}( 'edit' );
+			}
+		}
+
+		return $address;
+	}
+
+	/**
+	 * Removes the private resubscribe address before another request can read or save the customer.
+	 */
+	private static function restore_store_api_resubscribe_customer() {
+		if ( ! self::$applied_resubscribe_address ) {
+			return;
+		}
+
+		self::maybe_discard_shipping_address_changes( self::$applied_customer );
+		self::$applied_resubscribe_address = false;
+		self::$applied_withheld_address    = false;
+		self::$applied_customer            = null;
+		self::$shipping_before_apply       = null;
+	}
+
+	/**
+	 * Whether this request must mask shipping details in the purchaser's response.
+	 *
+	 * @since 9.5.0
+	 * @internal
+	 *
+	 * @param WP_REST_Request|null $request The request being serialized. Defaults to the active request.
+	 * @return bool
+	 */
+	public static function has_withheld_store_api_shipping_address( $request = null ) {
+		$request = $request ?? self::$store_api_request;
+		if ( ! $request instanceof WP_REST_Request ) {
+			return false;
+		}
+
+		$attributes = $request->get_attributes();
+		return isset( $attributes['woocommerce_subscriptions_private_gift_purchaser'] ) && get_current_user_id() === $attributes['woocommerce_subscriptions_private_gift_purchaser'];
 	}
 
 	/**
@@ -749,6 +998,26 @@ class WCSG_Checkout {
 	public static function maybe_remember_session_shipping_address() {
 		if ( WC()->customer instanceof WC_Customer && self::get_withheld_subscription_at_checkout() ) {
 			self::remember_shipping_address( WC()->customer );
+		}
+	}
+
+	/**
+	 * Core can reject a retry and copy the checkout customer to a new, unrelated draft.
+	 * Keep that draft at the purchaser's destination until its gift relation exists.
+	 *
+	 * @internal
+	 * @param WC_Order $order Order being saved.
+	 */
+	public static function maybe_restore_new_draft_shipping( $order ) {
+		if ( ! self::$applied_resubscribe_address || ! $order instanceof WC_Order || $order->get_id() || 'shop_order' !== $order->get_type() ) {
+			return;
+		}
+
+		if ( 'store-api' === $order->get_created_via() && $order->get_customer_id() === get_current_user_id() && $order->has_status( 'checkout-draft' ) ) {
+			// Private gift checkout ships to billing. Core has copied the current submission onto this draft.
+			self::$shipping_before_apply = array_intersect_key( WC()->customer->get_billing( 'edit' ), self::$shipping_before_apply );
+			$order->set_shipping_address( self::$shipping_before_apply );
+			self::restore_store_api_resubscribe_customer();
 		}
 	}
 
@@ -784,15 +1053,28 @@ class WCSG_Checkout {
 	}
 
 	/**
-	 * Keeps checkout hydration at the private resubscribe destination used by its calculations.
+	 * Keeps the private resubscribe destination when checkout refreshes an order from the cart.
 	 *
 	 * @since 9.4.0
 	 * @internal
 	 * @param WC_Order $order The checkout order about to be saved.
 	 */
 	public static function maybe_keep_store_api_resubscribe_destination( $order ) {
-		if ( ! self::$is_store_api_request || self::$is_store_api_checkout_submission || ! $order instanceof WC_Order || wcs_is_subscription( $order ) || ! WC()->session || ! WC()->cart instanceof WC_Cart ) {
+		if ( ! self::$is_store_api_request || ! $order instanceof WC_Order || wcs_is_subscription( $order ) || ! WC()->session || ! WC()->cart instanceof WC_Cart ) {
 			return;
+		}
+
+		// Core copies the purchaser's shipping fields back onto the selected order after rejecting a coupon.
+		if ( self::$is_store_api_checkout_submission ) {
+			$selected = self::$store_api_request->get_attributes()['woocommerce_subscriptions_gift_order_selected'] ?? null;
+			if ( $selected !== $order || empty( $order->get_changes()['shipping'] ) || ! WC()->customer instanceof WC_Customer ) {
+				return;
+			}
+			foreach ( WCSG_Recipient_Addresses::get_stored_shipping_address( $order ) as $field => $value ) {
+				if ( WC()->customer->{"get_shipping_{$field}"}() !== $value ) {
+					return;
+				}
+			}
 		}
 
 		if ( $order->get_id() !== absint( WC()->session->get( 'store_api_draft_order' ) ) || ! $order->has_status( array( 'pending', 'failed' ) ) ) {
@@ -807,7 +1089,8 @@ class WCSG_Checkout {
 
 		$source_ids = WCS_Related_Order_Store::instance()->get_related_subscription_ids( $stored, 'resubscribe' );
 		if ( in_array( $source->get_id(), (array) $source_ids, true ) ) {
-			$order->set_address( WCSG_Recipient_Addresses::get_stored_shipping_address( $source ), 'shipping' );
+			$destination_order = self::$is_store_api_checkout_submission ? $stored : $source;
+			$order->set_shipping_address( WCSG_Recipient_Addresses::get_stored_shipping_address( $destination_order ) );
 		}
 	}
 
@@ -1099,6 +1382,10 @@ class WCSG_Checkout {
 	 * API update callback accepts a recipient for. A renewal carries the recipient of the gifted subscription it
 	 * renews; that recipient is returned without the field, so the checkout block can show it and ask for the
 	 * recipient's shipping address. The cart block's stylesheet hides the row there.
+	 *
+	 * The blocks print a " / " separator after every entry but the last, and they count the entries the stylesheet
+	 * hides. So the gifting entries go ahead of the other data, hidden ones first and the visible "Gifting to" entry
+	 * last among them: no visible entry is then followed by a hidden one.
 	 */
 	public static function woocommerce_get_item_data( $other_data, $cart_item ) {
 		$product = $cart_item['data'];
@@ -1115,8 +1402,10 @@ class WCSG_Checkout {
 			return $other_data;
 		}
 
+		$gift_data = array();
+
 		if ( $is_giftable ) {
-			$other_data[] = array(
+			$gift_data[] = array(
 				'name'                                     => 'item_key',
 				'value'                                    => $cart_item['key'],
 				'hidden'                                   => true,
@@ -1125,21 +1414,24 @@ class WCSG_Checkout {
 		}
 
 		if ( $gift_recipient ) {
-			$other_data[] = array(
-				'name'                                     => __( 'Gifting to', 'woocommerce-subscriptions' ),
+			$gift_data[] = array(
+				'name'                                     => 'gifting_to_hidden',
 				'value'                                    => $gift_recipient,
 				'hidden'                                   => true,
 				'__experimental_woocommerce_blocks_hidden' => false,
 			);
 
-			$other_data[] = array(
-				'name'                                     => 'gifting_to_hidden',
+			$gift_data[] = array(
+				'name'                                     => __( 'Gifting to', 'woocommerce-subscriptions' ),
 				'value'                                    => $gift_recipient,
 				'hidden'                                   => true,
 				'__experimental_woocommerce_blocks_hidden' => false,
 			);
 		}
 
-		return $other_data;
+		// An earlier callback may have returned nothing; the former append tolerated that, so keep tolerating it.
+		$other_data = is_array( $other_data ) ? $other_data : array();
+
+		return array_merge( $gift_data, $other_data );
 	}
 }

@@ -41,6 +41,7 @@ class WCSG_Recipient_Addresses {
 		add_filter( 'woocommerce_subscriptions_can_user_edit_subscription_address', array( __CLASS__, 'maybe_prevent_purchaser_editing_shipping_address' ), 10, 4 );
 
 		// Resolve protection before renewal checkout writes the submitted address onto the subscription at priority 10.
+		add_action( 'is_wp_error_instance', __CLASS__ . '::maybe_withhold_shipping_from_checkout_error' );
 		add_action( 'woocommerce_store_api_checkout_update_customer_from_request', __CLASS__ . '::resolve_store_api_checkout_protection', 5, 0 );
 
 		// Before WC_Subscriptions_Addresses::maybe_restrict_edit_address_endpoint() (priority 10) so the purchaser is told why.
@@ -422,8 +423,7 @@ class WCSG_Recipient_Addresses {
 	}
 
 	/**
-	 * Blanks the shipping address in the Store API's cart and checkout responses while the cart holds a renewal
-	 * whose shipping address is withheld from the customer.
+	 * Blanks the shipping address in Store API cart and checkout responses when checkout uses a withheld address.
 	 *
 	 * Shipping and taxes for such a renewal are calculated from the recipient's address (see WCSG_Checkout), so the
 	 * cart's shipping address and each shipping package's destination carry it. The checkout response carries the
@@ -462,8 +462,15 @@ class WCSG_Recipient_Addresses {
 
 		$data = $response->get_data();
 
-		if ( ! is_array( $data ) || ! self::is_store_api_cart_withheld( $data, $is_checkout_route ) ) {
+		if ( ! is_array( $data ) || ! self::is_store_api_cart_withheld( $data, $is_checkout_route, $request ) ) {
 			return $response;
+		}
+
+		if ( $is_checkout_route && 'woocommerce_rest_invalid_address' === ( $data['code'] ?? '' )
+			&& ! empty( $data['data']['errors']['shipping'] ) && 1 === count( $data['data']['errors'] )
+			&& WCSG_Checkout::has_withheld_store_api_shipping_address( $request )
+			&& ( $request->get_attributes()['woocommerce_subscriptions_gift_order_selected'] ?? null ) instanceof WC_Order ) {
+			$data['message'] = __( 'There is a problem with the gift recipient’s shipping address. Please contact the store before trying payment again.', 'woocommerce-subscriptions' );
 		}
 
 		$data = self::blank_cart_shipping_data( $data );
@@ -488,16 +495,37 @@ class WCSG_Recipient_Addresses {
 	}
 
 	/**
-	 * Whether the cart data in a Store API cart or checkout response is withheld from the customer: the cart holds a
-	 * renewal whose shipping address is withheld from them, or the checkout response names an order whose shipping
-	 * address is.
+	 * Core logs the checkout error before REST response filters run. Mask its cart
+	 * at the same point Core reads the error, preserving the diagnostic information.
 	 *
-	 * @param array $data              The response or error data.
-	 * @param bool  $is_checkout_route Whether the request went to the checkout route rather than a cart route.
+	 * @internal
+	 * @param WP_Error $error Error being checked by WordPress.
+	 */
+	public static function maybe_withhold_shipping_from_checkout_error( $error ) {
+		if ( ! $error instanceof WP_Error || ! WCSG_Checkout::has_withheld_store_api_shipping_address() ) {
+			return;
+		}
+
+		foreach ( $error->get_error_codes() as $code ) {
+			$data = $error->get_error_data( $code );
+			if ( is_array( $data ) && isset( $data['cart'], $data['status'] ) && 409 === $data['status'] ) {
+				// add_data() would retain a second, unmasked copy in the error's history.
+				$error->error_data[ $code ] = self::blank_cart_under( $data, 'cart' );
+			}
+		}
+	}
+
+	/**
+	 * Whether this request applied a private resubscribe address, the cart holds a withheld renewal address, or the
+	 * checkout response names an order whose shipping address is withheld from this customer.
+	 *
+	 * @param array           $data              The response or error data.
+	 * @param bool            $is_checkout_route Whether the request went to the checkout route rather than a cart route.
+	 * @param WP_REST_Request $request           The request being serialized.
 	 * @return bool
 	 */
-	private static function is_store_api_cart_withheld( $data, $is_checkout_route ) {
-		if ( self::get_withheld_cart_renewal_subscription() ) {
+	private static function is_store_api_cart_withheld( $data, $is_checkout_route, $request ) {
+		if ( WCSG_Checkout::has_withheld_store_api_shipping_address( $request ) || self::get_withheld_cart_renewal_subscription() ) {
 			return true;
 		}
 

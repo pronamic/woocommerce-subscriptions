@@ -41,6 +41,17 @@ class WC_Subscriptions_Cart {
 	private static $recurring_shipping_packages = array();
 
 	/**
+	 * The keys of the initial cart's shipping packages, recorded before the recurring carts are calculated.
+	 *
+	 * While a recurring cart is calculated, WC()->shipping holds the recurring packages, so set_chosen_shipping_method()
+	 * reads this to know whether the initial cart has a shipping package to follow.
+	 *
+	 * @since 9.5.0
+	 * @var array
+	 */
+	private static $initial_shipping_package_keys = array();
+
+	/**
 	 * A cache of the current recurring cart being calculated
 	 *
 	 * @since 1.0.0 - Migrated from WooCommerce Subscriptions v2.0.20
@@ -101,7 +112,7 @@ class WC_Subscriptions_Cart {
 		add_action( 'woocommerce_remove_cart_item', array( __CLASS__, 'maybe_reset_chosen_shipping_methods' ) );
 		wcs_add_woocommerce_dependent_action( 'woocommerce_before_cart_item_quantity_zero', array( __CLASS__, 'maybe_reset_chosen_shipping_methods' ), '3.7.0', '<' );
 
-		// Make sure we use our recurring shipping method for recurring shipping calculations not the default method
+		// Default recurring shipping packages to the method chosen for the initial package.
 		add_filter( 'woocommerce_shipping_chosen_method', array( __CLASS__, 'set_chosen_shipping_method' ), 10, 2 );
 
 		// When WooCommerce calculates rates for a recurring shipping package, make sure there is a different set of rates
@@ -331,6 +342,9 @@ class WC_Subscriptions_Cart {
 
 		// Back up the shipping method. Chances are WC is going to wipe the chosen_shipping_methods data
 		WC()->session->set( 'wcs_shipping_methods', WC()->session->get( 'chosen_shipping_methods', array() ) );
+
+		// Record the initial cart's shipping packages before WC()->shipping is used for the recurring carts.
+		self::$initial_shipping_package_keys = WC()->cart->has_calculated_shipping() ? array_keys( WC()->shipping->get_packages() ) : array();
 
 		// Now let's calculate the totals for each group of subscriptions
 		self::$calculation_type = 'recurring_total';
@@ -1627,12 +1641,18 @@ class WC_Subscriptions_Cart {
 	}
 
 	/**
-	 * Set the chosen shipping method for recurring cart calculations
+	 * Set the default shipping method for recurring cart packages.
 	 *
-	 * In WC_Shipping::calculate_shipping(), WooCommerce tries to determine the chosen shipping method
-	 * based on the package index and stores rates. However, for recurring cart shipping selection, we
-	 * use the recurring cart key instead of numeric index. Therefore, we need to hook in to override
-	 * the default shipping method when WooCommerce could not find a matching shipping method.
+	 * WooCommerce only asks for a default shipping method when a package has no chosen method, its chosen method is
+	 * no longer available, or the available rates have changed. For a recurring package, the default is the method
+	 * chosen for the initial package (package 0, because WooCommerce doesn't pass the package key to this filter),
+	 * when the recurring package offers it. This keeps the recurring totals in step with the method the customer chose.
+	 *
+	 * When the initial cart has no shipping package, for example when every subscription in it has a free trial, the
+	 * method saved for package 0 is left over from an earlier cart, so the recurring package keeps WooCommerce's default.
+	 *
+	 * Initial cart packages keep WooCommerce's default, so when the available rates change (for example, free
+	 * shipping becomes available) the cart behaves the same as it does without Subscriptions.
 	 *
 	 * @since 1.0.0 - Migrated from WooCommerce Subscriptions v2.0.12
 	 *
@@ -1643,14 +1663,15 @@ class WC_Subscriptions_Cart {
 	 * @return string
 	 */
 	public static function set_chosen_shipping_method( $default_method, $available_methods, $package_index = 0 ) {
-		$chosen_methods             = WC()->session->get( 'chosen_shipping_methods', array() );
-		$recurring_cart_package_key = self::get_recurring_shipping_package_key( self::$recurring_cart_key, $package_index );
+		// Initial cart packages use WooCommerce's default.
+		if ( 'none' === self::$recurring_cart_key ) {
+			return $default_method;
+		}
 
-		if ( 'none' !== self::$recurring_cart_key && isset( $chosen_methods[ $recurring_cart_package_key ], $available_methods[ $chosen_methods[ $recurring_cart_package_key ] ] ) ) {
-			$default_method = $chosen_methods[ $recurring_cart_package_key ];
+		$chosen_methods = WC()->session->get( 'chosen_shipping_methods', array() );
 
-		// Set the chosen shipping method (if available) to workaround WC_Shipping::get_default_method() setting the default shipping method whenever method count changes
-		} elseif ( isset( $chosen_methods[ $package_index ], $available_methods[ $chosen_methods[ $package_index ] ] ) && $default_method !== $chosen_methods[ $package_index ] ) {
+		// Recurring packages default to the method chosen for the initial package, when the initial cart has that package and the method is available.
+		if ( in_array( $package_index, self::$initial_shipping_package_keys, true ) && isset( $chosen_methods[ $package_index ], $available_methods[ $chosen_methods[ $package_index ] ] ) ) {
 			$default_method = $chosen_methods[ $package_index ];
 		}
 
