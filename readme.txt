@@ -1,8 +1,8 @@
 === WooCommerce Subscriptions ===
 Contributors: woocommerce, automattic
 Tags: woocommerce, subscription, recurring payments, subscription management, subscription products
-Requires at least: 7.0
-Tested up to: 7.1
+Requires at least: 7.1
+Tested up to: 7.2
 Requires PHP: 7.4
 Stable tag: 5.8.0
 
@@ -45,7 +45,7 @@ Our global support team is available to answer questions you may have about WooC
 
 = Requirements =
 
-* WordPress 7.0 or newer
+* WordPress 7.1 or newer
 * WooCommerce 11.2 or newer
 * PHP 7.4 or newer
 

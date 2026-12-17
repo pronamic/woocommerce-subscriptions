@@ -1,5 +1,10 @@
 *** WooCommerce Subscriptions Changelog ***
 
+2026-12-14 - version 9.5.1
+* Fix: On WordPress 7.2, choosing Delete for a storewide or custom subscription plan now opens the confirmation dialog instead of clearing the plan table.
+* Tweak: In the product editor, the "Select storewide subscription plans" list is now a single Tab stop. Use the arrow keys to move between plans and Space to select or deselect one. Previously each plan was its own Tab stop.
+* Tweak: Column headings no longer offer "Move left" or "Move right" in the storewide and custom subscription plan tables or in the product editor's "Select storewide subscription plans" list.
+
 2026-12-07 - version 9.5.0
 * Fix: Security hardening:
     * Stricter checks on change payment method requests.
