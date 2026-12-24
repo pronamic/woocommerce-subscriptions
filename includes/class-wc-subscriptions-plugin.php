@@ -37,9 +37,13 @@ class WC_Subscriptions_Plugin extends WC_Subscriptions_Core_Plugin {
 		WCS_Retry_Manager::init();
 		WCS_Early_Renewal_Modal_Handler::init();
 		WCS_Limited_Recurring_Coupon_Manager::init();
+		\Automattic\WooCommerce_Subscriptions\Internal\Compliance\Cooling_Off_Notices::init();
+		\Automattic\WooCommerce_Subscriptions\Internal\Compliance\Cooling_Off_Manual_Notices::init();
 		WCS_Call_To_Action_Button_Text_Manager::init();
 		WCS_Subscriber_Role_Manager::init();
 		WCS_Upgrade_Notice_Manager::init();
+		\Automattic\WooCommerce_Subscriptions\Internal\Notifications\Notification_Defaults::init();
+		\Automattic\WooCommerce_Subscriptions\Internal\Admin\Reminders_Off_Notice::init();
 		WCS_Admin_Assets::init();
 		BulkActions::init();
 

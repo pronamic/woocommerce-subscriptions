@@ -1012,13 +1012,8 @@ jQuery( function ( $ ) {
 	);
 
 	var $allowSwitching = $(
-			document.getElementById(
-				'woocommerce_subscriptions_allow_switching'
-			)
-		),
-		$customerNotifications = $(
-			document.getElementById( 'woocommerce_subscriptions_customer_notifications_enabled' )
-		);
+		document.getElementById( 'woocommerce_subscriptions_allow_switching' )
+	);
 
 	// We're on the Subscriptions settings page
 	if ( $allowSwitching.length > 0 ) {
@@ -1026,10 +1021,7 @@ jQuery( function ( $ ) {
 				.length,
 			$switchSettingsRows = $allowSwitching
 				.parents( 'tr' )
-				.siblings( 'tr' ),
-			$customerNotificationOffsetRow = $(
-				'#woocommerce_subscriptions_customer_notifications_offset'
-			).parents( 'tr' );
+				.siblings( 'tr' );
 
 		// Hide the dependent rows when switching is disabled. Show/hide is instant (no fade/slide)
 		// across the settings tab, per the redesign.
@@ -1058,18 +1050,8 @@ jQuery( function ( $ ) {
 			allowSwitchingEnabled = isEnabled;
 		} );
 
-		// Hide the customer notification offset row while reminders are disabled.
-		if ( ! $customerNotifications.is( ':checked' ) ) {
-			$customerNotificationOffsetRow.hide();
-		}
-		// Watch the enable/disable customer notifications checkbox for changes.
-		$customerNotifications.on( 'change', function () {
-			if ( $( this ).is( ':checked' ) ) {
-				$customerNotificationOffsetRow.show();
-			} else {
-				$customerNotificationOffsetRow.hide();
-			}
-		} );
+		// The reminder timing rows show only while reminders are enabled through their `data-show-if-checked`
+		// attributes (see wcsInitShowIfChecked() and Reminder_Timing_Settings).
 	}
 
 	var $giftingEnableCheckbox = $(
@@ -1858,7 +1840,8 @@ jQuery( function ( $ ) {
 
 		$form.on( 'submit', function ( event ) {
 			var $errors = getVisibleErrors();
-			var $firstCheckbox;
+			var $errorCell;
+			var $firstControl;
 
 			if ( ! $errors.length ) {
 				return;
@@ -1891,16 +1874,20 @@ jQuery( function ( $ ) {
 			}
 
 			// Send the merchant to the control they have to fix rather than to the notice, which is not
-			// focusable. The aria-describedby set in refresh() ties that control to the notice, so the reason
-			// is read together with the checkbox label.
-			$firstCheckbox = $errors
-				.first()
-				.closest( 'td' )
-				.find( 'input[type="checkbox"]' )
-				.first();
+			// focusable. The aria-describedby set alongside each notice ties that control to it, so the reason
+			// is read together with the control's label. The product type notice sits with its checkboxes; the
+			// second reminder notice (additional-reminder.js) sits with a number input.
+			$errorCell    = $errors.first().closest( 'td' );
+			$firstControl = $errorCell.find( 'input[type="checkbox"]' ).first();
 
-			if ( $firstCheckbox.length ) {
-				$firstCheckbox.trigger( 'focus' );
+			if ( ! $firstControl.length ) {
+				$firstControl = $errorCell
+					.find( 'input:not([type="hidden"]), select' )
+					.first();
+			}
+
+			if ( $firstControl.length ) {
+				$firstControl.trigger( 'focus' );
 			}
 		} );
 	}

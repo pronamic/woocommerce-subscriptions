@@ -44,6 +44,17 @@ class WCS_Email_Customer_Notification_Auto_Renewal extends WCS_Email_Customer_No
 		parent::__construct();
 	}
 
+	/**
+	 * Adds the coming payment details, compared with the last payment, and the store's email address.
+	 *
+	 * @since 9.6.0
+	 *
+	 * @return array
+	 */
+	protected function get_extra_template_args() {
+		return $this->get_automatic_payment_template_args( true );
+	}
+
 	public function get_relevant_date_type() {
 		return 'next_payment';
 	}

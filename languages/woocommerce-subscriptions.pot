@@ -8,8 +8,8 @@ msgstr ""
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "MIME-Version: 1.0\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
-"POT-Creation-Date: 2026-12-14T20:29:43+00:00\n"
-"Project-Id-Version: WooCommerce Subscriptions 9.5.1\n"
+"POT-Creation-Date: 2026-12-24T10:58:38+00:00\n"
+"Project-Id-Version: WooCommerce Subscriptions 9.6.0\n"
 "Report-Msgid-Bugs-To: https://woocommerce.com/contact-us\n"
 "X-Domain: woocommerce-subscriptions\n"
 "X-Generator: WP-CLI 3.0.1\n"
@@ -482,8 +482,9 @@ msgstr ""
 
 #: includes/admin/reports/class-wcs-report-subscription-events-by-date.php:399
 #: includes/admin/reports/class-wcs-report-subscription-payment-retry.php:129
-#: build/admin.js:1
-#: build/admin.js:211
+#: build/admin.js:2
+#: build/admin.js:212
+#: build/settings-ui.js:1
 #: build/settings-ui.js:211
 #: client/apfs/components/plan-form/index.js:430
 #: client/settings-shared/relative-date-units.js:65
@@ -684,7 +685,7 @@ msgid "Between Subscription Plans"
 msgstr ""
 
 #: includes/apfs/admin/class-wcs-att-admin.php:188
-#: build/admin.js:211
+#: build/admin.js:212
 #: client/apfs/components/storewide-plan-selector/index.js:60
 msgid "Storewide subscription plans"
 msgstr ""
@@ -909,7 +910,7 @@ msgstr ""
 #. translators: %s: the invalid period value
 #: includes/apfs/admin/class-wcs-att-validation.php:52
 #: includes/apfs/admin/class-wcs-att-validation.php:235
-#: build/admin.js:210
+#: build/admin.js:211
 #: build/settings-ui.js:210
 #: client/apfs/utils/validation.js:43
 #, js-format,php-format
@@ -917,14 +918,14 @@ msgid "Invalid trial period: %s. Must be one of: day, week, month, year."
 msgstr ""
 
 #: includes/apfs/admin/class-wcs-att-validation.php:60
-#: build/admin.js:210
+#: build/admin.js:211
 #: build/settings-ui.js:210
 #: client/apfs/utils/validation.js:57
 msgid "Trial length must be a number."
 msgstr ""
 
 #: includes/apfs/admin/class-wcs-att-validation.php:70
-#: build/admin.js:210
+#: build/admin.js:211
 #: build/settings-ui.js:210
 #: client/apfs/utils/validation.js:71
 msgid "Trial length cannot be negative."
@@ -932,7 +933,7 @@ msgstr ""
 
 #. translators: 1: the maximum allowed value, 2: the period
 #: includes/apfs/admin/class-wcs-att-validation.php:80
-#: build/admin.js:211
+#: build/admin.js:212
 #: build/settings-ui.js:211
 #: client/apfs/utils/validation.js:85
 #, js-format,php-format
@@ -940,14 +941,14 @@ msgid "Trial length cannot exceed %1$d %2$ss."
 msgstr ""
 
 #: includes/apfs/admin/class-wcs-att-validation.php:104
-#: build/admin.js:211
+#: build/admin.js:212
 #: build/settings-ui.js:211
 #: client/apfs/utils/validation.js:121
 msgid "Signup fee must be a number."
 msgstr ""
 
 #: includes/apfs/admin/class-wcs-att-validation.php:114
-#: build/admin.js:211
+#: build/admin.js:212
 #: build/settings-ui.js:211
 #: client/apfs/utils/validation.js:132
 msgid "Signup fee cannot be negative."
@@ -982,7 +983,7 @@ msgid "Subscription length cannot be negative."
 msgstr ""
 
 #: includes/apfs/admin/class-wcs-att-validation.php:286
-#: build/admin.js:211
+#: build/admin.js:212
 #: build/settings-ui.js:211
 #: client/apfs/components/total-payments-field/index.js:95
 msgid "The total subscription duration cannot exceed 10 years."
@@ -1034,7 +1035,7 @@ msgid "Please enter a positive subscription discount value."
 msgstr ""
 
 #: includes/apfs/admin/class-wcs-att-validation.php:478
-#: build/admin.js:211
+#: build/admin.js:212
 #: build/settings-ui.js:211
 #: client/apfs/utils/validation.js:166
 #: client/apfs/utils/validation.js:304
@@ -1042,14 +1043,14 @@ msgid "Regular price is required when overriding product price."
 msgstr ""
 
 #: includes/apfs/admin/class-wcs-att-validation.php:484
-#: build/admin.js:211
+#: build/admin.js:212
 #: build/settings-ui.js:211
 #: client/apfs/utils/validation.js:244
 msgid "Sale price cannot be negative."
 msgstr ""
 
 #: includes/apfs/admin/class-wcs-att-validation.php:486
-#: build/admin.js:211
+#: build/admin.js:212
 #: build/settings-ui.js:211
 #: client/apfs/utils/validation.js:264
 msgid "Sale price must be less than regular price."
@@ -2013,26 +2014,26 @@ msgid "%1$sWooCommerce Subscriptions is inactive.%2$s This version of Subscripti
 msgstr ""
 
 #. translators: 1-2: opening/closing <b> tags, 3: Subscriptions version.
-#: includes/class-wc-subscriptions-plugin.php:89
+#: includes/class-wc-subscriptions-plugin.php:93
 #, php-format
 msgid "%1$sWarning!%2$s We can see the %1$sWooCommerce Subscriptions Early Renewal%2$s plugin is active. Version %3$s of %1$sWooCommerce Subscriptions%2$s comes with that plugin's functionality packaged into the core plugin. Please deactivate WooCommerce Subscriptions Early Renewal to avoid any conflicts."
 msgstr ""
 
-#: includes/class-wc-subscriptions-plugin.php:93
+#: includes/class-wc-subscriptions-plugin.php:97
 msgid "Installed Plugins"
 msgstr ""
 
 #. translators: $1-$2: opening and closing <strong> tags, $3-$4: opening and closing <em> tags.
-#: includes/class-wc-subscriptions-plugin.php:227
+#: includes/class-wc-subscriptions-plugin.php:231
 #, php-format
 msgid "%1$sWooCommerce Subscriptions Installed%2$s &#8211; %3$sYou're ready to start selling subscriptions!%4$s"
 msgstr ""
 
-#: includes/class-wc-subscriptions-plugin.php:245
+#: includes/class-wc-subscriptions-plugin.php:249
 msgid "Add a Subscription Product"
 msgstr ""
 
-#: includes/class-wc-subscriptions-plugin.php:246
+#: includes/class-wc-subscriptions-plugin.php:250
 #: includes/core/class-wc-subscriptions-core-plugin.php:595
 #: includes/core/upgrades/templates/wcs-about-2-0.php:35
 #: includes/core/upgrades/templates/wcs-about.php:34
@@ -2140,7 +2141,7 @@ msgid "Coupon will be limited to the given number of payments. It will then be a
 msgstr ""
 
 #. translators: %1$s is the coupon code, %2$d is the number of payment usages
-#: includes/class-wcs-limited-recurring-coupon-manager.php:254
+#: includes/class-wcs-limited-recurring-coupon-manager.php:197
 #, php-format
 msgid "Limited use coupon \"%1$s\" removed from subscription. It has been used %2$d time."
 msgid_plural "Limited use coupon \"%1$s\" removed from subscription. It has been used %2$d times."
@@ -2148,18 +2149,18 @@ msgstr[0] ""
 msgstr[1] ""
 
 #. translators: %d refers to the number of payments the coupon can be used for.
-#: includes/class-wcs-limited-recurring-coupon-manager.php:294
+#: includes/class-wcs-limited-recurring-coupon-manager.php:315
 #, php-format
 msgid "Active for %d payment"
 msgid_plural "Active for %d payments"
 msgstr[0] ""
 msgstr[1] ""
 
-#: includes/class-wcs-limited-recurring-coupon-manager.php:298
+#: includes/class-wcs-limited-recurring-coupon-manager.php:319
 msgid "Active for unlimited payments"
 msgstr ""
 
-#: includes/class-wcs-limited-recurring-coupon-manager.php:395
+#: includes/class-wcs-limited-recurring-coupon-manager.php:416
 #: includes/core/class-wc-subscriptions-coupon.php:1682
 msgid "Sorry, it seems there are no available payment methods which support the recurring coupon you are using. Please contact us if you require assistance or wish to make alternate arrangements."
 msgstr ""
@@ -2388,8 +2389,8 @@ msgstr ""
 #: includes/core/admin/class-wc-subscriptions-admin.php:501
 #: includes/core/class-wc-subscriptions-cart.php:2726
 #: templates/admin/html-variation-price.php:81
-#: build/admin.js:209
-#: build/admin.js:211
+#: build/admin.js:210
+#: build/admin.js:212
 #: build/settings-ui.js:209
 #: client/apfs/components/plans-table/index.js:177
 #: client/apfs/components/storewide-plan-selector/index.js:357
@@ -2403,7 +2404,7 @@ msgstr ""
 
 #: includes/core/admin/class-wc-subscriptions-admin.php:533
 #: templates/admin/html-variation-price.php:116
-#: build/admin.js:211
+#: build/admin.js:212
 #: client/apfs/components/gifting-field/index.js:57
 msgid "Allow shoppers to purchase subscriptions as gifts for others."
 msgstr ""
@@ -2433,7 +2434,7 @@ msgid "Free trial length"
 msgstr ""
 
 #: includes/core/admin/class-wc-subscriptions-admin.php:650
-#: build/admin.js:211
+#: build/admin.js:212
 #: build/settings-ui.js:211
 #: client/apfs/components/plan-form/index.js:735
 msgid "Free trial period"
@@ -2509,12 +2510,12 @@ msgid "Because of this, it is not recommended as a payment method for Subscripti
 msgstr ""
 
 #: includes/core/admin/class-wc-subscriptions-admin.php:1102
-#: src/Internal/Admin/Settings/Modern_Field_Adaptations.php:353
+#: src/Internal/Admin/Settings/Modern_Field_Adaptations.php:355
 msgid "Select at least one subscription product type."
 msgstr ""
 
 #: includes/core/admin/class-wc-subscriptions-admin.php:1103
-#: src/Internal/Admin/Settings/Modern_Field_Adaptations.php:618
+#: src/Internal/Admin/Settings/Modern_Field_Adaptations.php:638
 msgid "Select at least one subscription product type to apply proration."
 msgstr ""
 
@@ -3136,7 +3137,7 @@ msgstr ""
 
 #: includes/core/admin/class-wcs-admin-product-import-export-manager.php:33
 #: includes/switching/class-wc-subscriptions-switcher.php:905
-#: src/Internal/Admin/Settings/Modern_Field_Adaptations.php:201
+#: src/Internal/Admin/Settings/Modern_Field_Adaptations.php:203
 msgid "Subscription variations"
 msgstr ""
 
@@ -3270,7 +3271,7 @@ msgid "This tool will add notifications to pending, active, and on-hold subscrip
 msgstr ""
 
 #: includes/core/admin/debug-tools/class-wcs-notifications-debug-tool-processor.php:314
-#: templates/emails/email-order-details.php:114
+#: templates/emails/email-order-details.php:117
 msgid "Note:"
 msgstr ""
 
@@ -3396,7 +3397,7 @@ msgstr ""
 #: includes/core/admin/meta-boxes/class-wcs-meta-box-subscription-data.php:257
 #: includes/payment-retry/data-stores/class-wcs-retry-post-store.php:53
 #: src/Internal/HealthCheck/Admin/CandidatesListTable.php:915
-#: build/admin.js:209
+#: build/admin.js:210
 #: build/settings-ui.js:209
 #: build/wcsg-blocks-integration.js:1
 #: client/apfs/components/plans-table/index.js:214
@@ -3902,6 +3903,8 @@ msgstr ""
 
 #. translators: placeholder is a number of days.
 #: includes/core/class-wc-subscriptions-cart.php:2614
+#: includes/core/emails/class-wc-subscriptions-email-preview.php:305
+#: includes/core/emails/class-wcs-email-customer-notification.php:242
 #: includes/core/wcs-time-functions.php:58
 #, php-format
 msgid "%s day"
@@ -4310,8 +4313,8 @@ msgid "Renewal Discount"
 msgstr ""
 
 #: includes/core/class-wc-subscriptions-coupon.php:1206
-#: build/admin.js:209
-#: build/admin.js:211
+#: build/admin.js:210
+#: build/admin.js:212
 #: build/index.js:16
 #: build/settings-ui.js:208
 #: build/settings-ui.js:211
@@ -4322,52 +4325,45 @@ msgstr ""
 msgid "Discount"
 msgstr ""
 
-#: includes/core/class-wc-subscriptions-email-notifications.php:257
+#: includes/core/class-wc-subscriptions-email-notifications.php:391
 msgid "Send trial is ending notification"
 msgstr ""
 
-#: includes/core/class-wc-subscriptions-email-notifications.php:261
+#: includes/core/class-wc-subscriptions-email-notifications.php:395
 msgid "Send upcoming subscription expiration notification"
 msgstr ""
 
-#: includes/core/class-wc-subscriptions-email-notifications.php:265
+#: includes/core/class-wc-subscriptions-email-notifications.php:399
 msgid "Send upcoming renewal notification"
 msgstr ""
 
-#: includes/core/class-wc-subscriptions-email-notifications.php:281
+#: includes/core/class-wc-subscriptions-email-notifications.php:415
 msgid "Subscription notifications"
 msgstr ""
 
 #. translators: %1$s: a "Learn more" documentation link.
-#: includes/core/class-wc-subscriptions-email-notifications.php:286
+#: includes/core/class-wc-subscriptions-email-notifications.php:420
 #, php-format
-msgid "Notify subscribers before their subscription renews, expires, or their free trial ends. %1$s"
+msgid "Notify subscribers before their subscription renews, expires, or their free trial ends. Notice requirements depend on where your subscribers live and how often their plans renew. %1$s"
 msgstr ""
 
-#: includes/core/class-wc-subscriptions-email-notifications.php:291
+#: includes/core/class-wc-subscriptions-email-notifications.php:425
 msgid "Enable Reminders"
 msgstr ""
 
-#: includes/core/class-wc-subscriptions-email-notifications.php:292
+#: includes/core/class-wc-subscriptions-email-notifications.php:426
 msgid "Send reminder emails to subscribers"
 msgstr ""
 
 #. translators: %1$s: a link to the WooCommerce email settings.
-#: includes/core/class-wc-subscriptions-email-notifications.php:297
+#: includes/core/class-wc-subscriptions-email-notifications.php:431
 #, php-format
 msgid "To customize individual notifications, go to %1$s."
 msgstr ""
 
-#: includes/core/class-wc-subscriptions-email-notifications.php:298
+#: includes/core/class-wc-subscriptions-email-notifications.php:432
+#: src/Internal/Compliance/Cooling_Off_Notices.php:792
 msgid "Email settings"
-msgstr ""
-
-#: includes/core/class-wc-subscriptions-email-notifications.php:306
-msgid "Reminder timing"
-msgstr ""
-
-#: includes/core/class-wc-subscriptions-email-notifications.php:307
-msgid "Set when reminders are sent before renewal."
 msgstr ""
 
 #: includes/core/class-wc-subscriptions-extend-store-endpoint.php:206
@@ -4869,19 +4865,19 @@ msgstr ""
 #: includes/core/class-wc-subscriptions-synchroniser.php:321
 #: includes/switching/class-wc-subscriptions-switcher.php:488
 #: includes/switching/class-wc-subscriptions-switcher.php:569
-#: src/Internal/Admin/Settings/Modern_Field_Adaptations.php:598
+#: src/Internal/Admin/Settings/Modern_Field_Adaptations.php:618
 msgid "Virtual subscription products"
 msgstr ""
 
 #: includes/core/class-wc-subscriptions-synchroniser.php:325
 #: includes/switching/class-wc-subscriptions-switcher.php:515
 #: includes/switching/class-wc-subscriptions-switcher.php:596
-#: src/Internal/Admin/Settings/Modern_Field_Adaptations.php:604
+#: src/Internal/Admin/Settings/Modern_Field_Adaptations.php:624
 msgid "Physical subscription products"
 msgstr ""
 
 #: includes/core/class-wc-subscriptions-synchroniser.php:327
-#: src/Internal/Admin/Settings/Modern_Field_Adaptations.php:612
+#: src/Internal/Admin/Settings/Modern_Field_Adaptations.php:632
 msgid "Product types not selected will be charged on the next billing date."
 msgstr ""
 
@@ -5499,6 +5495,7 @@ msgid "Enable/Disable"
 msgstr ""
 
 #: includes/core/emails/class-wcs-email-cancelled-subscription.php:169
+#: includes/core/emails/class-wcs-email-customer-notification-cooling-off.php:111
 #: includes/core/emails/class-wcs-email-customer-renewal-invoice.php:208
 #: includes/core/emails/class-wcs-email-expired-subscription.php:142
 #: includes/core/emails/class-wcs-email-on-hold-subscription.php:141
@@ -5564,7 +5561,8 @@ msgid "Email type"
 msgstr ""
 
 #: includes/core/emails/class-wcs-email-cancelled-subscription.php:199
-#: includes/core/emails/class-wcs-email-customer-notification.php:68
+#: includes/core/emails/class-wcs-email-customer-notification-cooling-off.php:133
+#: includes/core/emails/class-wcs-email-customer-notification.php:71
 #: includes/core/emails/class-wcs-email-expired-subscription.php:172
 #: includes/core/emails/class-wcs-email-on-hold-subscription.php:171
 #: includes/core/emails/class-wcs-email-reactivated-subscription.php:161
@@ -5673,7 +5671,7 @@ msgctxt "default email subject for subscription's automatic renewal notice"
 msgid "[%1$s] %2$s, your subscription automatically renews in %3$s!"
 msgstr ""
 
-#: includes/core/emails/class-wcs-email-customer-notification-auto-renewal.php:57
+#: includes/core/emails/class-wcs-email-customer-notification-auto-renewal.php:68
 msgid "Thank you for being a loyal customer, {customers_first_name} — we appreciate your business."
 msgstr ""
 
@@ -5694,6 +5692,52 @@ msgstr ""
 #, php-format
 msgctxt "default email subject for free trial expiry notification emails sent to the customer"
 msgid "[%1$s] %2$s, your paid subscription starts soon!"
+msgstr ""
+
+#: includes/core/emails/class-wcs-email-customer-notification-cooling-off.php:70
+msgid "Customer Notification: Cooling-off notice"
+msgstr ""
+
+#: includes/core/emails/class-wcs-email-customer-notification-cooling-off.php:71
+msgid "Cooling-off notice emails are sent on the renewal due date to subscribers with a UK billing address, when Send UK cooling-off notices is on and the renewal starts a cooling-off period."
+msgstr ""
+
+#: includes/core/emails/class-wcs-email-customer-notification-cooling-off.php:73
+msgid "Your cooling-off period"
+msgstr ""
+
+#. translators: %1$s: {site_title}, %2$s: {customers_first_name}, %3$s: {cooling_off_end}, placeholders replaced when the email is sent.
+#: includes/core/emails/class-wcs-email-customer-notification-cooling-off.php:76
+#, php-format
+msgctxt "default email subject for the cooling-off notice"
+msgid "[%1$s] %2$s, you can cancel for a refund until %3$s"
+msgstr ""
+
+#. translators: %s: list of placeholders
+#: includes/core/emails/class-wcs-email-customer-notification-cooling-off.php:106
+#: includes/core/emails/class-wcs-email-customer-notification.php:35
+#, php-format
+msgid "Available placeholders: %s"
+msgstr ""
+
+#: includes/core/emails/class-wcs-email-customer-notification-cooling-off.php:109
+#: includes/core/emails/class-wcs-email-customer-notification.php:38
+msgid "Enable/Disable"
+msgstr ""
+
+#: includes/core/emails/class-wcs-email-customer-notification-cooling-off.php:115
+#: includes/core/emails/class-wcs-email-customer-notification.php:44
+msgid "Subject"
+msgstr ""
+
+#: includes/core/emails/class-wcs-email-customer-notification-cooling-off.php:123
+#: includes/core/emails/class-wcs-email-customer-notification.php:52
+msgid "Email heading"
+msgstr ""
+
+#: includes/core/emails/class-wcs-email-customer-notification-cooling-off.php:131
+#: includes/core/emails/class-wcs-email-customer-notification.php:69
+msgid "Email type"
 msgstr ""
 
 #: includes/core/emails/class-wcs-email-customer-notification-manual-renewal.php:24
@@ -5761,37 +5805,19 @@ msgstr ""
 msgid "Thank you for choosing {site_title}, {customers_first_name}."
 msgstr ""
 
-#. translators: %s: list of placeholders
-#: includes/core/emails/class-wcs-email-customer-notification.php:32
-#, php-format
-msgid "Available placeholders: %s"
-msgstr ""
-
-#: includes/core/emails/class-wcs-email-customer-notification.php:35
-msgid "Enable/Disable"
-msgstr ""
-
-#: includes/core/emails/class-wcs-email-customer-notification.php:37
+#: includes/core/emails/class-wcs-email-customer-notification.php:40
 msgid "Enable this email notification. Disabled automatically on staging sites."
 msgstr ""
 
-#: includes/core/emails/class-wcs-email-customer-notification.php:41
-msgid "Subject"
-msgstr ""
-
-#: includes/core/emails/class-wcs-email-customer-notification.php:49
-msgid "Email heading"
-msgstr ""
-
-#: includes/core/emails/class-wcs-email-customer-notification.php:57
+#: includes/core/emails/class-wcs-email-customer-notification.php:60
 msgid "Additional content"
 msgstr ""
 
-#: includes/core/emails/class-wcs-email-customer-notification.php:58
+#: includes/core/emails/class-wcs-email-customer-notification.php:61
 msgid "Text to appear below the main email content."
 msgstr ""
 
-#: includes/core/emails/class-wcs-email-customer-notification.php:60
+#: includes/core/emails/class-wcs-email-customer-notification.php:63
 #: includes/core/privacy/class-wcs-privacy.php:315
 #: templates/gifting/emails/purchaser-email-addresses.php:45
 #: templates/gifting/order-details-customer.php:26
@@ -5799,44 +5825,42 @@ msgstr ""
 msgid "N/A"
 msgstr ""
 
-#: includes/core/emails/class-wcs-email-customer-notification.php:66
-msgid "Email type"
-msgstr ""
-
 #. translators: 1: Notification type, 2: customer's email.
-#: includes/core/emails/class-wcs-email-customer-notification.php:101
+#: includes/core/emails/class-wcs-email-customer-notification.php:104
 #, php-format
 msgid "%1$s was successfully sent to %2$s."
 msgstr ""
 
 #. translators: 1: Notification type, 2: customer's email.
-#: includes/core/emails/class-wcs-email-customer-notification.php:104
+#. translators: 1: email title, 2: customer's email address.
+#: includes/core/emails/class-wcs-email-customer-notification.php:107
+#: src/Internal/Compliance/Cooling_Off_Notices.php:675
 #, php-format
 msgid "Attempt to send %1$s to %2$s failed."
 msgstr ""
 
-#: includes/core/emails/class-wcs-email-customer-notification.php:253
+#: includes/core/emails/class-wcs-email-customer-notification.php:263
 msgid "Thank you for choosing {site_title}!"
 msgstr ""
 
-#: includes/core/emails/class-wcs-email-customer-notification.php:271
+#: includes/core/emails/class-wcs-email-customer-notification.php:330
 msgid "Reminder emails disabled."
 msgstr ""
 
-#: includes/core/emails/class-wcs-email-customer-notification.php:277
+#: includes/core/emails/class-wcs-email-customer-notification.php:336
 msgid "Not a production site, or notifications have been globally disabled"
 msgstr ""
 
-#: includes/core/emails/class-wcs-email-customer-notification.php:281
+#: includes/core/emails/class-wcs-email-customer-notification.php:340
 msgid "Recipient not found"
 msgstr ""
 
-#: includes/core/emails/class-wcs-email-customer-notification.php:285
+#: includes/core/emails/class-wcs-email-customer-notification.php:344
 msgid "Subscription billing cycle too short"
 msgstr ""
 
 #. translators: %1$s: email title, %2$s: list of reasons why email was skipped.
-#: includes/core/emails/class-wcs-email-customer-notification.php:304
+#: includes/core/emails/class-wcs-email-customer-notification.php:363
 #, php-format
 msgid "Skipped sending \"%1$s\": %2$s"
 msgstr ""
@@ -7724,12 +7748,12 @@ msgid "WooCommerce Subscription Downloads is now part of WooCommerce Subscriptio
 msgstr ""
 
 #: includes/downloads/class-wc-subscription-downloads-settings.php:58
-#: src/Internal/Admin/Settings/Settings_Layout.php:381
+#: src/Internal/Admin/Settings/Settings_Layout.php:382
 msgid "Downloadable content"
 msgstr ""
 
 #: includes/downloads/class-wc-subscription-downloads-settings.php:59
-#: src/Internal/Admin/Settings/Settings_Layout.php:382
+#: src/Internal/Admin/Settings/Settings_Layout.php:383
 msgid "Configure how downloadable products work with subscriptions."
 msgstr ""
 
@@ -7786,8 +7810,8 @@ msgstr ""
 #: src/Internal/HealthCheck/RemediationAdvisor.php:228
 #: src/Internal/HealthCheck/RemediationAdvisor.php:303
 #: src/Internal/HealthCheck/RemediationAdvisor.php:339
-#: build/admin.js:209
-#: build/admin.js:211
+#: build/admin.js:210
+#: build/admin.js:212
 #: build/settings-ui.js:209
 #: build/settings-ui.js:211
 #: client/apfs/components/plan-form/index.js:764
@@ -7952,7 +7976,7 @@ msgstr ""
 
 #: includes/gifting/class-wcsg-admin.php:182
 #: src/Internal/Products/BulkActions.php:107
-#: build/admin.js:211
+#: build/admin.js:212
 #: client/apfs/components/gifting-field/index.js:54
 msgid "Gifting"
 msgstr ""
@@ -8696,7 +8720,7 @@ msgstr ""
 
 #: includes/switching/class-wc-subscriptions-switcher.php:614
 #: includes/switching/class-wc-subscriptions-switcher.php:984
-#: src/Internal/Admin/Settings/Modern_Field_Adaptations.php:401
+#: src/Internal/Admin/Settings/Modern_Field_Adaptations.php:403
 #: src/Internal/Settings/Switching_Definitions.php:140
 msgid "Switch"
 msgstr ""
@@ -8706,7 +8730,7 @@ msgid "Select at least one subscription product type when a switching proration 
 msgstr ""
 
 #: includes/switching/class-wc-subscriptions-switcher.php:888
-#: src/Internal/Admin/Settings/Modern_Field_Adaptations.php:200
+#: src/Internal/Admin/Settings/Modern_Field_Adaptations.php:202
 msgid "Subscription plans"
 msgstr ""
 
@@ -8715,7 +8739,7 @@ msgid "Allow Switching"
 msgstr ""
 
 #: includes/switching/class-wc-subscriptions-switcher.php:909
-#: src/Internal/Admin/Settings/Modern_Field_Adaptations.php:202
+#: src/Internal/Admin/Settings/Modern_Field_Adaptations.php:204
 msgid "Grouped subscriptions"
 msgstr ""
 
@@ -9099,20 +9123,26 @@ msgstr ""
 msgid "WooCommerce Subscriptions is not initialized."
 msgstr ""
 
-#: src/Internal/Admin/Settings/Modern_Field_Adaptations.php:400
+#. translators: 1: opening link tag to the Subscriptions settings, 2: closing link tag.
+#: src/Internal/Admin/Reminders_Off_Notice.php:102
+#, php-format
+msgid "Subscription reminder emails are turned off. When they are on, subscribers are emailed before their subscription renews, expires, or their free trial ends. %1$sReview reminder settings%2$s"
+msgstr ""
+
+#: src/Internal/Admin/Settings/Modern_Field_Adaptations.php:402
 msgid "Switch button text"
 msgstr ""
 
-#: src/Internal/Admin/Settings/Modern_Field_Adaptations.php:456
-#: src/Internal/Admin/Settings/Modern_Field_Adaptations.php:457
+#: src/Internal/Admin/Settings/Modern_Field_Adaptations.php:458
+#: src/Internal/Admin/Settings/Modern_Field_Adaptations.php:459
 msgid "Web Cron URL"
 msgstr ""
 
-#: src/Internal/Admin/Settings/Modern_Field_Adaptations.php:499
+#: src/Internal/Admin/Settings/Modern_Field_Adaptations.php:501
 msgid "Enable subscription product types:"
 msgstr ""
 
-#: src/Internal/Admin/Settings/Modern_Field_Adaptations.php:592
+#: src/Internal/Admin/Settings/Modern_Field_Adaptations.php:612
 msgid "Apply proration to:"
 msgstr ""
 
@@ -9120,29 +9150,29 @@ msgstr ""
 msgid "Learn more (opens in a new tab)"
 msgstr ""
 
-#: src/Internal/Admin/Settings/Settings_Layout.php:348
+#: src/Internal/Admin/Settings/Settings_Layout.php:349
 msgid "Checkout options"
 msgstr ""
 
-#: src/Internal/Admin/Settings/Settings_Layout.php:349
+#: src/Internal/Admin/Settings/Settings_Layout.php:350
 msgid "Configure how subscription products can be purchased at checkout."
 msgstr ""
 
-#: src/Internal/Admin/Settings/Settings_Layout.php:357
+#: src/Internal/Admin/Settings/Settings_Layout.php:358
 msgid "Payment recovery"
 msgstr ""
 
 #. translators: %1$s: a "Learn more" documentation link.
-#: src/Internal/Admin/Settings/Settings_Layout.php:360
+#: src/Internal/Admin/Settings/Settings_Layout.php:361
 #, php-format
 msgid "Automatically retry failed recurring payments when a subscriber's payment method is temporarily declined. %1$s"
 msgstr ""
 
-#: src/Internal/Admin/Settings/Settings_Layout.php:371
+#: src/Internal/Admin/Settings/Settings_Layout.php:372
 msgid "Suspensions"
 msgstr ""
 
-#: src/Internal/Admin/Settings/Settings_Layout.php:372
+#: src/Internal/Admin/Settings/Settings_Layout.php:373
 msgid "Allow subscribers to suspend their subscription."
 msgstr ""
 
@@ -9277,6 +9307,90 @@ msgstr ""
 
 #: src/Internal/Checkout/Parent_Order_Retry.php:228
 msgid "Your cart was cleared because its items changed during a payment retry. Please pay the original order again or start a new purchase."
+msgstr ""
+
+#: src/Internal/Compliance/Cooling_Off_Manual_Notices.php:125
+msgid "Send new cooling-off notice"
+msgstr ""
+
+#: src/Internal/Compliance/Cooling_Off_Manual_Notices.php:129
+msgid "Resend cooling-off notice"
+msgstr ""
+
+#: src/Internal/Compliance/Cooling_Off_Manual_Notices.php:194
+msgid "The cooling-off notice could not be sent. The subscription’s notes have the details."
+msgstr ""
+
+#: src/Internal/Compliance/Cooling_Off_Manual_Notices.php:197
+msgid "The cooling-off notice was not sent, because a notice was sent or a renewal was added after the page was loaded. Check the subscription’s notes before trying again."
+msgstr ""
+
+#: src/Internal/Compliance/Cooling_Off_Manual_Notices.php:200
+msgid "The cooling-off notice was not sent, because another notice is being sent for this subscription. Check the subscription’s notes before trying again."
+msgstr ""
+
+#: src/Internal/Compliance/Cooling_Off_Manual_Notices.php:203
+msgid "The cooling-off notice was not sent, because that action is no longer available for this subscription."
+msgstr ""
+
+#. translators: 1: number of months, 2: last day of the cooling-off period.
+#: src/Internal/Compliance/Cooling_Off_Notices.php:406
+#, php-format
+msgid "Cooling-off notice not sent: the renewal ran more than %1$d months after its cooling-off period ended on %2$s."
+msgstr ""
+
+#. translators: %s: email title.
+#: src/Internal/Compliance/Cooling_Off_Notices.php:497
+#, php-format
+msgid "Attempt to send %s failed: the subscription has no billing email address."
+msgstr ""
+
+#. translators: 1: email address, 2: renewal date, 3: last day of the cooling-off period.
+#: src/Internal/Compliance/Cooling_Off_Notices.php:716
+#, php-format
+msgid "Cooling-off notice resent to %1$s for the renewal on %2$s. The cooling-off period still ends %3$s."
+msgstr ""
+
+#. translators: 1: email address, 2: renewal date, 3: last day of the cooling-off period.
+#: src/Internal/Compliance/Cooling_Off_Notices.php:719
+#, php-format
+msgid "New cooling-off notice sent to %1$s for the renewal on %2$s. The cooling-off period now ends %3$s."
+msgstr ""
+
+#. translators: 1: email address, 2: renewal date, 3: last day of the cooling-off period.
+#: src/Internal/Compliance/Cooling_Off_Notices.php:722
+#, php-format
+msgid "Cooling-off notice sent to %1$s for the renewal on %2$s. The cooling-off period ends %3$s."
+msgstr ""
+
+#: src/Internal/Compliance/Cooling_Off_Notices.php:780
+msgid "UK cooling-off notices"
+msgstr ""
+
+#: src/Internal/Compliance/Cooling_Off_Notices.php:783
+msgid "Notifies UK subscribers they have 14 days to cancel for a refund after a yearly renewal, or when a free trial or discount ends. Applies to subscriptions with a UK billing address started on or after January 1, 2027."
+msgstr ""
+
+#: src/Internal/Compliance/Cooling_Off_Notices.php:786
+#: src/Internal/Compliance/Cooling_Off_Notices.php:787
+msgid "Send UK cooling-off notices"
+msgstr ""
+
+#. translators: %s: a link to the cooling-off notice's email settings.
+#: src/Internal/Compliance/Cooling_Off_Notices.php:791
+#, php-format
+msgid "To customize the notice, go to %s."
+msgstr ""
+
+#. translators: %s: billing period, for example "month" or "2 months".
+#: src/Internal/Emails/Reminder_Payment_Details.php:74
+#, php-format
+msgctxt "billing frequency, for example \"every month\" or \"every 2 months\""
+msgid "every %s"
+msgstr ""
+
+#: src/Internal/Emails/Reminder_Payment_Details.php:148
+msgid "your saved payment method"
 msgstr ""
 
 #: src/Internal/HealthCheck/Admin/AjaxController.php:124
@@ -9958,6 +10072,68 @@ msgstr ""
 msgid "The renewal order was created but the gateway charge could not be dispatched. Please review the subscription and retry from its edit screen."
 msgstr ""
 
+#: src/Internal/Notifications/Reminder_Lead_Times.php:440
+#: build/admin.js:2
+#: client/settings-classic/additional-reminder.js:141
+msgid "The second reminder must be sent after the first reminder."
+msgstr ""
+
+#: src/Internal/Notifications/Reminder_Timing_Settings.php:75
+msgid "Reminder timing"
+msgstr ""
+
+#: src/Internal/Notifications/Reminder_Timing_Settings.php:110
+msgid "Send an additional reminder"
+msgstr ""
+
+#. translators: %s: a reminder group's name, such as "Yearly plans".
+#: src/Internal/Notifications/Reminder_Timing_Settings.php:121
+#, php-format
+msgid "Send an additional reminder (%s)"
+msgstr ""
+
+#: src/Internal/Notifications/Reminder_Timing_Settings.php:128
+msgid "Second reminder"
+msgstr ""
+
+#: src/Internal/Notifications/Reminder_Timing_Settings.php:129
+msgid "Send an additional reminder before the renewal date."
+msgstr ""
+
+#. translators: %s: a reminder group's name, such as "Yearly plans".
+#: src/Internal/Notifications/Reminder_Timing_Settings.php:148
+#, php-format
+msgid "Second reminder (%s)"
+msgstr ""
+
+#: src/Internal/Notifications/Reminder_Timing_Settings.php:157
+msgid "Saving a longer lead time sends reminders right away to subscribers already inside it. No one is reminded twice for the same renewal."
+msgstr ""
+
+#: src/Internal/Notifications/Reminder_Timing_Settings.php:207
+msgid "Yearly plans"
+msgstr ""
+
+#: src/Internal/Notifications/Reminder_Timing_Settings.php:208
+msgid "Plans that bill yearly or less often."
+msgstr ""
+
+#: src/Internal/Notifications/Reminder_Timing_Settings.php:211
+msgid "Multi-month plans"
+msgstr ""
+
+#: src/Internal/Notifications/Reminder_Timing_Settings.php:212
+msgid "Plans that bill between monthly and yearly, such as every 3 or 6 months."
+msgstr ""
+
+#: src/Internal/Notifications/Reminder_Timing_Settings.php:215
+msgid "Monthly and shorter plans"
+msgstr ""
+
+#: src/Internal/Notifications/Reminder_Timing_Settings.php:216
+msgid "Plans that bill monthly or more often. Daily and every-other-day plans get no reminder."
+msgstr ""
+
 #. translators: billing period (e.g. "every week").
 #: src/Internal/Pricing/Price_String_Renderer.php:103
 #, php-format
@@ -9987,7 +10163,7 @@ msgid "Subscription options"
 msgstr ""
 
 #: src/Internal/Products/BulkActions.php:72
-#: build/admin.js:211
+#: build/admin.js:212
 #: client/apfs/components/product-plans-app/index.js:136
 msgid "Purchase options"
 msgstr ""
@@ -9999,7 +10175,7 @@ msgid "&mdash; No change &mdash;"
 msgstr ""
 
 #: src/Internal/Products/BulkActions.php:81
-#: build/admin.js:211
+#: build/admin.js:212
 #: client/apfs/components/product-plans-app/index.js:143
 msgid "Use storewide subscription plans"
 msgstr ""
@@ -10009,7 +10185,7 @@ msgid "Use custom subscription plans"
 msgstr ""
 
 #: src/Internal/Products/BulkActions.php:83
-#: build/admin.js:211
+#: build/admin.js:212
 #: client/apfs/components/product-plans-app/index.js:157
 msgid "Sell one-time only"
 msgstr ""
@@ -10127,7 +10303,7 @@ msgstr ""
 
 #: templates/admin/deprecated/html-variation-price.php:97
 #: templates/admin/deprecated/html-variation-price.php:104
-#: build/admin.js:211
+#: build/admin.js:212
 #: build/settings-ui.js:211
 #: client/apfs/components/plan-form/index.js:712
 msgid "Free Trial"
@@ -10298,7 +10474,7 @@ msgid "There are no shipping methods available. Please double check your address
 msgstr ""
 
 #: templates/checkout/form-change-payment-method.php:19
-#: templates/emails/email-order-details.php:67
+#: templates/emails/email-order-details.php:70
 #: templates/gifting/subscription-totals.php:25
 #: templates/myaccount/subscription-totals-table.php:20
 msgctxt "table headings in notification email"
@@ -10306,7 +10482,7 @@ msgid "Product"
 msgstr ""
 
 #: templates/checkout/form-change-payment-method.php:20
-#: templates/emails/email-order-details.php:68
+#: templates/emails/email-order-details.php:71
 msgctxt "table headings in notification email"
 msgid "Quantity"
 msgstr ""
@@ -10437,7 +10613,7 @@ msgid "A subscription belonging to %1$s has been cancelled. Their subscription's
 msgstr ""
 
 #: templates/emails/cancelled-subscription.php:42
-#: templates/emails/email-order-details.php:69
+#: templates/emails/email-order-details.php:72
 #: templates/emails/expired-subscription.php:27
 #: templates/emails/on-hold-subscription.php:27
 #: templates/emails/reactivated-subscription.php:37
@@ -10475,12 +10651,18 @@ msgstr ""
 #. translators: %s: Customer first name
 #: templates/emails/customer-completed-renewal-order.php:24
 #: templates/emails/customer-completed-switch-order.php:24
+#: templates/emails/customer-notification-auto-renewal.php:33
+#: templates/emails/customer-notification-auto-trial-ending.php:32
+#: templates/emails/customer-notification-cooling-off.php:57
 #: templates/emails/customer-on-hold-renewal-order.php:22
 #: templates/emails/customer-payment-retry.php:19
 #: templates/emails/customer-processing-renewal-order.php:19
 #: templates/emails/customer-renewal-invoice.php:19
 #: templates/emails/plain/customer-completed-renewal-order.php:16
 #: templates/emails/plain/customer-completed-switch-order.php:16
+#: templates/emails/plain/customer-notification-auto-renewal.php:24
+#: templates/emails/plain/customer-notification-auto-trial-ending.php:24
+#: templates/emails/plain/customer-notification-cooling-off.php:36
 #: templates/emails/plain/customer-on-hold-renewal-order.php:16
 #: templates/emails/plain/customer-payment-retry.php:16
 #: templates/emails/plain/customer-processing-renewal-order.php:16
@@ -10499,49 +10681,212 @@ msgstr ""
 msgid "You have successfully changed your subscription items. Your new order and subscription details are shown below for your reference:"
 msgstr ""
 
-#. translators: %s: Customer first name
-#: templates/emails/customer-notification-auto-renewal.php:28
-#: templates/emails/customer-notification-manual-renewal.php:27
-#: templates/emails/plain/customer-notification-auto-renewal.php:19
-#: templates/emails/plain/customer-notification-manual-renewal.php:19
+#. translators: %1$s: renewal date, %2$s: amount to be charged, %3$s: payment method.
+#: templates/emails/customer-notification-auto-renewal.php:44
+#: templates/emails/plain/customer-notification-auto-renewal.php:35
 #, php-format
-msgid "Hi %s."
+msgid "Your subscription renews automatically on <strong>%1$s</strong>. We’ll charge %2$s to %3$s unless you cancel before then."
 msgstr ""
 
-#. translators: %1$s: human readable time difference (eg 3 days, 1 day), %2$s: date in local format.
-#: templates/emails/customer-notification-auto-renewal.php:39
+#. translators: %1$s: how much higher the coming payment is, %2$s: amount of the last payment.
+#: templates/emails/customer-notification-auto-renewal.php:58
+#: templates/emails/plain/customer-notification-auto-renewal.php:50
 #, php-format
-msgid "Your subscription will <strong>automatically renew</strong> in %1$s — that’s <strong>%2$s</strong>."
+msgid "That’s %1$s more than your last payment of %2$s."
 msgstr ""
 
-#. translators: %s: link to subscription detail in the customer's dashboard.
-#: templates/emails/customer-notification-auto-renewal.php:76
+#. translators: %s: amount of the last renewal payment.
+#: templates/emails/customer-notification-auto-renewal.php:71
+#: templates/emails/plain/customer-notification-auto-renewal.php:63
 #, php-format
-msgid "You can manage this subscription from your %s"
+msgid "Your last renewal payment was %s."
 msgstr ""
 
-#: templates/emails/customer-notification-auto-renewal.php:77
-#: templates/emails/customer-notification-auto-trial-ending.php:56
-msgid "account dashboard"
-msgstr ""
-
-#. translators: %s: Customer first name
-#: templates/emails/customer-notification-auto-trial-ending.php:27
-#: templates/emails/plain/customer-notification-auto-trial-ending.php:19
+#. translators: %s: subscription end date.
+#: templates/emails/customer-notification-auto-renewal.php:84
+#: templates/emails/customer-notification-auto-trial-ending.php:70
+#: templates/emails/plain/customer-notification-auto-renewal.php:75
+#: templates/emails/plain/customer-notification-auto-trial-ending.php:56
 #, php-format
-msgid "Hi, %s."
+msgid "This is your last payment. Your subscription ends on <strong>%s</strong>."
 msgstr ""
 
-#. translators: %1$s: human readable time difference (eg 3 days, 1 day), %2$s: date in local format.
-#: templates/emails/customer-notification-auto-trial-ending.php:38
+#. translators: %1$s: how often the subscription bills (for example "every month"), %2$s: amount of the following payment, %3$s: date of the following payment.
+#: templates/emails/customer-notification-auto-renewal.php:92
+#: templates/emails/customer-notification-auto-trial-ending.php:78
+#: templates/emails/plain/customer-notification-auto-renewal.php:81
+#: templates/emails/plain/customer-notification-auto-trial-ending.php:62
 #, php-format
-msgid "Your paid subscription begins when your free trial expires in %1$s — that’s <strong>%2$s</strong>."
+msgid "After that, it renews %1$s, and your next payment of %2$s is due on <strong>%3$s</strong>."
 msgstr ""
 
-#. translators: %1$s: link to account dashboard.
+#. translators: %s: date of the coming payment, the renewal date or the trial end date.
+#: templates/emails/customer-notification-auto-renewal.php:106
+#: templates/emails/customer-notification-auto-trial-ending.php:92
+#: templates/emails/plain/customer-notification-auto-renewal.php:96
+#: templates/emails/plain/customer-notification-auto-trial-ending.php:77
+#, php-format
+msgid "To avoid this payment, cancel from your subscription page before <strong>%s</strong>. There’s no minimum term: you can cancel at any time, and once you do you won’t be charged again."
+msgstr ""
+
+#. translators: %s: the store's email address.
+#: templates/emails/customer-notification-auto-renewal.php:118
+#: templates/emails/customer-notification-auto-trial-ending.php:104
+#: templates/emails/plain/customer-notification-auto-renewal.php:108
+#: templates/emails/plain/customer-notification-auto-trial-ending.php:89
+#, php-format
+msgid "Questions? Contact us at %s."
+msgstr ""
+
+#: templates/emails/customer-notification-auto-renewal.php:130
+#: templates/emails/customer-notification-auto-trial-ending.php:116
+#: templates/emails/plain/customer-notification-auto-renewal.php:116
+#: templates/emails/plain/customer-notification-auto-trial-ending.php:97
+msgid "Manage subscription"
+msgstr ""
+
+#. translators: %1$s: trial end date, %2$s: amount to be charged, %3$s: payment method, %4$s: payment date, later than the trial end date.
+#: templates/emails/customer-notification-auto-trial-ending.php:44
+#: templates/emails/plain/customer-notification-auto-trial-ending.php:34
+#, php-format
+msgid "Your free trial ends on <strong>%1$s</strong>. We’ll charge %2$s to %3$s on <strong>%4$s</strong> unless you cancel before then."
+msgstr ""
+
+#. translators: %1$s: trial end date, %2$s: amount to be charged, %3$s: payment method.
 #: templates/emails/customer-notification-auto-trial-ending.php:55
+#: templates/emails/plain/customer-notification-auto-trial-ending.php:43
 #, php-format
-msgid "Payment will be deducted using the payment method on file. You can manage this subscription from your %1$s."
+msgid "Your free trial ends on <strong>%1$s</strong>. When it does, we’ll charge %2$s to %3$s unless you cancel before then."
+msgstr ""
+
+#: templates/emails/customer-notification-cooling-off.php:65
+#: templates/emails/plain/customer-notification-cooling-off.php:42
+#, php-format
+msgid "Your free trial has ended, and your paid subscription began on <strong>%s</strong>."
+msgstr ""
+
+#: templates/emails/customer-notification-cooling-off.php:67
+#: templates/emails/plain/customer-notification-cooling-off.php:44
+#, php-format
+msgid "Your free trial has ended, and the payment for your subscription was due on <strong>%s</strong>."
+msgstr ""
+
+#: templates/emails/customer-notification-cooling-off.php:71
+#: templates/emails/plain/customer-notification-cooling-off.php:48
+#, php-format
+msgid "Your subscription renewed on <strong>%s</strong>."
+msgstr ""
+
+#: templates/emails/customer-notification-cooling-off.php:73
+#: templates/emails/plain/customer-notification-cooling-off.php:50
+#, php-format
+msgid "Your subscription’s renewal payment was due on <strong>%s</strong>."
+msgstr ""
+
+#: templates/emails/customer-notification-cooling-off.php:80
+#: templates/emails/plain/customer-notification-cooling-off.php:57
+msgid "This notice replaces the one due that day, and your cooling-off period has been extended."
+msgstr ""
+
+#: templates/emails/customer-notification-cooling-off.php:85
+#: templates/emails/plain/customer-notification-cooling-off.php:61
+msgid "If you want to keep your subscription, you don’t need to do anything. It carries on as normal."
+msgstr ""
+
+#. translators: %1$s: renewal date, %2$s: last day of the cooling-off period, %3$s: store email address.
+#: templates/emails/customer-notification-cooling-off.php:93
+#: templates/emails/plain/customer-notification-cooling-off.php:67
+#, php-format
+msgid "Your cooling-off period runs from %1$s to <strong>%2$s</strong>. If you change your mind, you can cancel without penalty in that time. To cancel, contact us at %3$s by <strong>%2$s</strong>."
+msgstr ""
+
+#. translators: %1$s: length of the cooling-off period, such as "14-day", %2$s: renewal date, %3$s: last day of the cooling-off period, %4$s: store email address.
+#: templates/emails/customer-notification-cooling-off.php:101
+#: templates/emails/plain/customer-notification-cooling-off.php:75
+#, php-format
+msgid "Your %1$s cooling-off period runs from %2$s to <strong>%3$s</strong>. If you change your mind, you can cancel without penalty in that time. To cancel, contact us at %4$s by <strong>%3$s</strong>."
+msgstr ""
+
+#. translators: %d: number of days.
+#: templates/emails/customer-notification-cooling-off.php:103
+#: templates/emails/plain/customer-notification-cooling-off.php:77
+#, php-format
+msgid "%d-day"
+msgid_plural "%d-day"
+msgstr[0] ""
+msgstr[1] ""
+
+#: templates/emails/customer-notification-cooling-off.php:118
+#: templates/emails/plain/customer-notification-cooling-off.php:90
+#, php-format
+msgid "If you cancel by %1$s, we’ll refund your payment of %2$s and any payments after it."
+msgstr ""
+
+#: templates/emails/customer-notification-cooling-off.php:120
+#: templates/emails/plain/customer-notification-cooling-off.php:92
+#, php-format
+msgid "If you cancel by %1$s, we’ll refund your payment of %2$s."
+msgstr ""
+
+#: templates/emails/customer-notification-cooling-off.php:124
+#: templates/emails/plain/customer-notification-cooling-off.php:96
+#, php-format
+msgid "If you cancel by %1$s, you won’t owe the payment of %2$s. If we’ve taken it by then, we’ll refund it and any payments after it."
+msgstr ""
+
+#: templates/emails/customer-notification-cooling-off.php:126
+#: templates/emails/plain/customer-notification-cooling-off.php:98
+#, php-format
+msgid "If you cancel by %1$s, you won’t owe the payment of %2$s. If we’ve taken it by then, we’ll refund it."
+msgstr ""
+
+#: templates/emails/customer-notification-cooling-off.php:130
+#: templates/emails/plain/customer-notification-cooling-off.php:102
+#, php-format
+msgid "If you cancel by %1$s, we’ll refund your renewal payment of %2$s and any payments after it."
+msgstr ""
+
+#: templates/emails/customer-notification-cooling-off.php:132
+#: templates/emails/plain/customer-notification-cooling-off.php:104
+#, php-format
+msgid "If you cancel by %1$s, we’ll refund your renewal payment of %2$s."
+msgstr ""
+
+#: templates/emails/customer-notification-cooling-off.php:136
+#: templates/emails/plain/customer-notification-cooling-off.php:108
+#, php-format
+msgid "If you cancel by %1$s, you won’t owe the renewal payment of %2$s. If we’ve taken it by then, we’ll refund it and any payments after it."
+msgstr ""
+
+#: templates/emails/customer-notification-cooling-off.php:138
+#: templates/emails/plain/customer-notification-cooling-off.php:110
+#, php-format
+msgid "If you cancel by %1$s, you won’t owe the renewal payment of %2$s. If we’ve taken it by then, we’ll refund it."
+msgstr ""
+
+#: templates/emails/customer-notification-cooling-off.php:146
+#: templates/emails/plain/customer-notification-cooling-off.php:119
+msgid "Your refund amount may be reduced to cover the value of any service already used."
+msgstr ""
+
+#: templates/emails/customer-notification-cooling-off.php:154
+#: templates/emails/plain/customer-notification-cooling-off.php:125
+msgid "If you cancel, we’ll arrange and pay for the return of any products from this order that you’ve already received."
+msgstr ""
+
+#: templates/emails/customer-notification-cooling-off.php:156
+#: templates/emails/plain/customer-notification-cooling-off.php:127
+msgid "If you cancel, please send back any products from this order that you’ve already received. You’re responsible for returning them and any associated shipping costs."
+msgstr ""
+
+#: templates/emails/customer-notification-cooling-off.php:158
+#: templates/emails/plain/customer-notification-cooling-off.php:129
+msgid "If you cancel, we’ll arrange and pay for the return of any products from this renewal that you’ve already received."
+msgstr ""
+
+#: templates/emails/customer-notification-cooling-off.php:160
+#: templates/emails/plain/customer-notification-cooling-off.php:131
+msgid "If you cancel, please send back any products from this renewal that you’ve already received. You’re responsible for returning them and any associated shipping costs."
 msgstr ""
 
 #. translators: %s: Customer first name
@@ -10557,6 +10902,13 @@ msgstr ""
 #: templates/emails/customer-notification-expiring-subscription.php:38
 #, php-format
 msgid "Your subscription expires in %1$s — that’s <strong>%2$s</strong>."
+msgstr ""
+
+#. translators: %s: Customer first name
+#: templates/emails/customer-notification-manual-renewal.php:27
+#: templates/emails/plain/customer-notification-manual-renewal.php:19
+#, php-format
+msgid "Hi %s."
 msgstr ""
 
 #. translators: %1$s: human readable time difference (eg 3 days, 1 day), %2$s: date in local format.
@@ -10659,7 +11011,7 @@ msgstr ""
 msgid "Subscription summary"
 msgstr ""
 
-#: templates/emails/email-order-details.php:106
+#: templates/emails/email-order-details.php:109
 msgid "Customer note"
 msgstr ""
 
@@ -10729,27 +11081,6 @@ msgstr ""
 #: templates/emails/plain/customer-completed-switch-order.php:35
 #, php-format
 msgid "View your subscription: %s"
-msgstr ""
-
-#. translators: %1$s: human readable time difference (eg 3 days, 1 day), %2$s: date in local format.
-#: templates/emails/plain/customer-notification-auto-renewal.php:29
-#, php-format
-msgid "Your subscription will automatically renew in %1$s — that’s %2$s."
-msgstr ""
-
-#: templates/emails/plain/customer-notification-auto-renewal.php:46
-msgid "You can manage this subscription from your account dashboard: "
-msgstr ""
-
-#. translators: %1$s: human readable time difference (eg 3 days, 1 day), %2$s: date in local format.
-#: templates/emails/plain/customer-notification-auto-trial-ending.php:29
-#, php-format
-msgid "Your paid subscription begins when your free trial expires in %1$s — that’s %2$s."
-msgstr ""
-
-#. translators: %1$s: link to account dashboard.
-#: templates/emails/plain/customer-notification-auto-trial-ending.php:41
-msgid "Payment will be deducted using the payment method on file. You can manage this subscription from your account dashboard: "
 msgstr ""
 
 #. translators: %1$s: human readable time difference (eg 3 days, 1 day), %2$s: date in local format.
@@ -11150,7 +11481,7 @@ msgid "(not %1$s? %2$sSign out%3$s)"
 msgstr ""
 
 #: templates/gifting/new-recipient-account.php:57
-#: build/admin.js:211
+#: build/admin.js:212
 #: build/settings-ui.js:211
 #: client/apfs/components/plan-form/index.js:773
 msgid "Save"
@@ -11487,15 +11818,23 @@ msgstr ""
 msgid "Dismiss"
 msgstr ""
 
-#: build/admin.js:1
-#: build/settings-ui.js:211
-#: client/settings-classic/reminder-timing-labels.js:93
+#. translators: %s: the lead time's name, such as "Yearly plans".
+#: build/admin.js:2
+#: client/settings-classic/reminder-timing-labels.js:87
+#, js-format
+msgid "%s unit"
+msgstr ""
+
+#: build/admin.js:2
+#: build/settings-ui.js:1
+#: client/settings-classic/reminder-timing-labels.js:82
 #: client/settings-ui/relative-date-selector.js:105
 msgid "Reminder timing unit"
 msgstr ""
 
-#: build/admin.js:1
-#: build/admin.js:211
+#: build/admin.js:2
+#: build/admin.js:212
+#: build/settings-ui.js:1
 #: build/settings-ui.js:211
 #: client/apfs/components/plan-form/index.js:403
 #: client/settings-shared/relative-date-units.js:62
@@ -11504,8 +11843,9 @@ msgid_plural "Days"
 msgstr[0] ""
 msgstr[1] ""
 
-#: build/admin.js:1
-#: build/admin.js:211
+#: build/admin.js:2
+#: build/admin.js:212
+#: build/settings-ui.js:1
 #: build/settings-ui.js:211
 #: client/apfs/components/plan-form/index.js:412
 #: client/settings-shared/relative-date-units.js:63
@@ -11514,8 +11854,9 @@ msgid_plural "Weeks"
 msgstr[0] ""
 msgstr[1] ""
 
-#: build/admin.js:1
-#: build/admin.js:211
+#: build/admin.js:2
+#: build/admin.js:212
+#: build/settings-ui.js:1
 #: build/settings-ui.js:211
 #: client/apfs/components/plan-form/index.js:421
 #: client/settings-shared/relative-date-units.js:64
@@ -11524,15 +11865,15 @@ msgid_plural "Months"
 msgstr[0] ""
 msgstr[1] ""
 
-#: build/admin.js:1
-#: build/admin.js:211
+#: build/admin.js:2
+#: build/admin.js:212
 #: build/settings-ui.js:1
 #: client/apfs/components/product-plans-app/index.js:120
 #: client/apfs/contexts/plan-context.js:107
 msgid "Subscription plans for this product"
 msgstr ""
 
-#: build/admin.js:1
+#: build/admin.js:2
 #: build/settings-ui.js:1
 #: client/apfs/contexts/plan-context.js:111
 #: client/apfs/contexts/plan-context.js:133
@@ -11540,56 +11881,56 @@ msgstr ""
 msgid "Add subscription plan"
 msgstr ""
 
-#: build/admin.js:1
+#: build/admin.js:2
 #: build/settings-ui.js:1
 #: client/apfs/contexts/plan-context.js:115
 msgid "Add custom subscription plan"
 msgstr ""
 
-#: build/admin.js:1
+#: build/admin.js:2
 #: build/settings-ui.js:1
 #: client/apfs/contexts/plan-context.js:119
 msgid "Edit custom subscription plan"
 msgstr ""
 
-#: build/admin.js:1
+#: build/admin.js:2
 #: build/settings-ui.js:1
 #: client/apfs/contexts/plan-context.js:123
 msgid "No custom subscription plans"
 msgstr ""
 
-#: build/admin.js:1
+#: build/admin.js:2
 #: build/settings-ui.js:1
 #: client/apfs/contexts/plan-context.js:129
 msgid "Storewide Subscription Plans"
 msgstr ""
 
-#: build/admin.js:1
+#: build/admin.js:2
 #: build/settings-ui.js:1
 #: client/apfs/contexts/plan-context.js:141
 msgid "Edit subscription plan"
 msgstr ""
 
-#: build/admin.js:1
+#: build/admin.js:2
 #: build/settings-ui.js:1
 #: client/apfs/contexts/plan-context.js:145
 msgid "No storewide subscription plans"
 msgstr ""
 
-#: build/admin.js:1
+#: build/admin.js:2
 #: build/settings-ui.js:1
 #: client/apfs/contexts/plan-context.js:196
 msgid "Unable to save the plan. Please try again."
 msgstr ""
 
-#: build/admin.js:1
+#: build/admin.js:2
 #: build/settings-ui.js:1
 #: client/apfs/contexts/plan-context.js:228
 msgid "Unable to update the plan. Please try again."
 msgstr ""
 
-#: build/admin.js:1
-#: build/admin.js:211
+#: build/admin.js:2
+#: build/admin.js:212
 #: build/settings-ui.js:1
 #: build/settings-ui.js:211
 #: client/apfs/components/plan-manager/index.js:145
@@ -11597,14 +11938,14 @@ msgstr ""
 msgid "Unable to delete the plan. Please try again."
 msgstr ""
 
-#: build/admin.js:1
+#: build/admin.js:2
 #: build/settings-ui.js:1
 #: client/apfs/contexts/plan-context.js:313
 msgid "Unable to save your changes. Please try again."
 msgstr ""
 
 #. translators: %s: timezone detail, e.g. "(CEST) Europe/Madrid" or "UTC+3".
-#: build/admin.js:208
+#: build/admin.js:209
 #: build/settings-ui.js:208
 #: client/apfs/utils/formatting.js:25
 msgid "day"
@@ -11612,7 +11953,7 @@ msgid_plural "days"
 msgstr[0] ""
 msgstr[1] ""
 
-#: build/admin.js:208
+#: build/admin.js:209
 #: build/settings-ui.js:208
 #: client/apfs/utils/formatting.js:33
 msgid "week"
@@ -11620,7 +11961,7 @@ msgid_plural "weeks"
 msgstr[0] ""
 msgstr[1] ""
 
-#: build/admin.js:208
+#: build/admin.js:209
 #: build/settings-ui.js:208
 #: client/apfs/utils/formatting.js:41
 msgid "month"
@@ -11628,7 +11969,7 @@ msgid_plural "months"
 msgstr[0] ""
 msgstr[1] ""
 
-#: build/admin.js:208
+#: build/admin.js:209
 #: build/settings-ui.js:208
 #: client/apfs/utils/formatting.js:49
 msgid "year"
@@ -11637,7 +11978,7 @@ msgstr[0] ""
 msgstr[1] ""
 
 #. translators: %d: number of payments
-#: build/admin.js:209
+#: build/admin.js:210
 #: build/settings-ui.js:209
 #: client/apfs/utils/formatting.js:221
 #, js-format
@@ -11646,21 +11987,21 @@ msgid_plural "%d payments"
 msgstr[0] ""
 msgstr[1] ""
 
-#: build/admin.js:209
+#: build/admin.js:210
 #: build/settings-ui.js:208
 #: client/apfs/components/plans-table/index.js:111
 #: client/apfs/components/plans-table/index.js:114
 msgid "Reorder"
 msgstr ""
 
-#: build/admin.js:209
+#: build/admin.js:210
 #: build/settings-ui.js:208
 #: client/apfs/components/plans-table/index.js:129
 msgid "Drag to reorder"
 msgstr ""
 
-#: build/admin.js:209
-#: build/admin.js:211
+#: build/admin.js:210
+#: build/admin.js:212
 #: build/settings-ui.js:208
 #: build/settings-ui.js:211
 #: client/apfs/components/plan-form/index.js:503
@@ -11669,359 +12010,359 @@ msgstr ""
 msgid "Frequency"
 msgstr ""
 
-#: build/admin.js:209
-#: build/admin.js:211
+#: build/admin.js:210
+#: build/admin.js:212
 #: build/settings-ui.js:208
 #: client/apfs/components/plans-table/index.js:158
 #: client/apfs/components/storewide-plan-selector/index.js:338
 msgid "Expiration"
 msgstr ""
 
-#: build/admin.js:209
-#: build/admin.js:211
+#: build/admin.js:210
+#: build/admin.js:212
 #: build/settings-ui.js:209
 #: client/apfs/components/plans-table/index.js:169
 #: client/apfs/components/storewide-plan-selector/index.js:349
 msgid "Signup fee"
 msgstr ""
 
-#: build/admin.js:209
+#: build/admin.js:210
 #: build/settings-ui.js:209
 #: client/apfs/components/plans-table/index.js:220
 msgid "Move up"
 msgstr ""
 
-#: build/admin.js:209
+#: build/admin.js:210
 #: build/settings-ui.js:209
 #: client/apfs/components/plans-table/index.js:233
 msgid "Move down"
 msgstr ""
 
-#: build/admin.js:209
+#: build/admin.js:210
 #: build/settings-ui.js:209
 #: client/apfs/components/plans-table/index.js:246
 #: client/apfs/components/plans-table/index.js:272
 msgid "Delete"
 msgstr ""
 
-#: build/admin.js:209
+#: build/admin.js:210
 #: build/settings-ui.js:209
 #: client/apfs/components/plans-table/index.js:248
 msgid "Delete subscription plan"
 msgstr ""
 
-#: build/admin.js:209
+#: build/admin.js:210
 #: build/settings-ui.js:209
 #: client/apfs/components/plans-table/index.js:255
 msgid "Are you sure you want to delete this subscription plan?"
 msgstr ""
 
-#: build/admin.js:211
+#: build/admin.js:212
 #: build/settings-ui.js:211
 #: client/apfs/utils/validation.js:179
 msgid "Regular price must be a number."
 msgstr ""
 
-#: build/admin.js:211
+#: build/admin.js:212
 #: build/settings-ui.js:211
 #: client/apfs/utils/validation.js:190
 msgid "Regular price cannot be negative."
 msgstr ""
 
-#: build/admin.js:211
+#: build/admin.js:212
 #: build/settings-ui.js:211
 #: client/apfs/utils/validation.js:233
 msgid "Sale price must be a number."
 msgstr ""
 
-#: build/admin.js:211
+#: build/admin.js:212
 #: build/settings-ui.js:211
 #: client/components/number-control/index.js:130
 msgid "Increment"
 msgstr ""
 
-#: build/admin.js:211
+#: build/admin.js:212
 #: build/settings-ui.js:211
 #: client/components/number-control/index.js:145
 msgid "Decrement"
 msgstr ""
 
-#: build/admin.js:211
+#: build/admin.js:212
 #: build/settings-ui.js:211
 #: client/apfs/components/align-billing-field/index.js:30
 msgid "Align subscription renewals to a specific day of the week, month or year. <a>Learn more</a>"
 msgstr ""
 
-#: build/admin.js:211
+#: build/admin.js:212
 #: build/settings-ui.js:211
 #: client/apfs/components/align-billing-field/index.js:47
 #: client/apfs/components/align-billing-field/index.js:142
 msgid "Align Renewal"
 msgstr ""
 
-#: build/admin.js:211
+#: build/admin.js:212
 #: build/settings-ui.js:211
 #: client/apfs/components/align-billing-field/index.js:50
 msgid "Align Renewal – Day of Week"
 msgstr ""
 
-#: build/admin.js:211
+#: build/admin.js:212
 #: build/settings-ui.js:211
 #: client/apfs/components/align-billing-field/index.js:54
 msgid "Align Renewal – Day of Month"
 msgstr ""
 
-#: build/admin.js:211
+#: build/admin.js:212
 #: build/settings-ui.js:211
 #: client/apfs/components/align-billing-field/index.js:135
 msgid "Yearly renewal alignment date"
 msgstr ""
 
-#: build/admin.js:211
+#: build/admin.js:212
 #: build/settings-ui.js:211
 #: client/apfs/components/align-billing-field/index.js:146
 msgid "Align Renewal – Month"
 msgstr ""
 
-#: build/admin.js:211
+#: build/admin.js:212
 #: build/settings-ui.js:211
 #: client/apfs/components/align-billing-field/index.js:158
 msgid "Day of Month"
 msgstr ""
 
-#: build/admin.js:211
+#: build/admin.js:212
 #: build/settings-ui.js:211
 #: client/apfs/components/discount-field/index.js:57
 msgid "Percentage"
 msgstr ""
 
-#: build/admin.js:211
+#: build/admin.js:212
 #: build/settings-ui.js:211
 #: client/apfs/components/discount-field/index.js:61
 msgid "Fixed amount"
 msgstr ""
 
-#: build/admin.js:211
+#: build/admin.js:212
 #: build/settings-ui.js:211
 #: client/apfs/components/discount-field/index.js:72
 msgid "Discount value"
 msgstr ""
 
-#: build/admin.js:211
+#: build/admin.js:212
 #: build/settings-ui.js:211
 #: client/apfs/components/discount-field/index.js:101
 msgid "Discount type"
 msgstr ""
 
-#: build/admin.js:211
+#: build/admin.js:212
 #: build/settings-ui.js:211
 #: client/apfs/components/price-override-fields/index.js:62
 msgid "Regular Price"
 msgstr ""
 
-#: build/admin.js:211
+#: build/admin.js:212
 #: build/settings-ui.js:211
 #: client/apfs/components/price-override-fields/index.js:84
 msgid "Sale Price"
 msgstr ""
 
-#: build/admin.js:211
+#: build/admin.js:212
 #: build/settings-ui.js:211
 #: client/apfs/components/total-payments-field/index.js:88
 msgid "Total number of payments must be at least 1."
 msgstr ""
 
-#: build/admin.js:211
+#: build/admin.js:212
 #: build/settings-ui.js:211
 #: client/apfs/components/total-payments-field/index.js:234
 msgid "Expire subscription after a set number of payments"
 msgstr ""
 
-#: build/admin.js:211
+#: build/admin.js:212
 #: build/settings-ui.js:211
 #: client/apfs/components/total-payments-field/index.js:244
 msgid "Total number of payments"
 msgstr ""
 
-#: build/admin.js:211
+#: build/admin.js:212
 #: build/settings-ui.js:211
 #: client/apfs/components/total-payments-field/index.js:254
 msgid "The number of payments, including the initial purchase, before the subscription automatically expires."
 msgstr ""
 
-#: build/admin.js:211
+#: build/admin.js:212
 #: build/settings-ui.js:211
 #: client/apfs/components/plan-form/index.js:168
 msgid "Frequency interval is required and must be at least 1."
 msgstr ""
 
-#: build/admin.js:211
+#: build/admin.js:212
 #: build/settings-ui.js:211
 #: client/apfs/components/plan-form/index.js:192
 msgid "Discount cannot be negative."
 msgstr ""
 
-#: build/admin.js:211
+#: build/admin.js:212
 #: build/settings-ui.js:211
 #: client/apfs/components/plan-form/index.js:203
 msgid "Percentage discount cannot exceed 100%."
 msgstr ""
 
-#: build/admin.js:211
+#: build/admin.js:212
 #: build/settings-ui.js:211
 #: client/apfs/components/plan-form/index.js:182
 msgid "Discount is required."
 msgstr ""
 
-#: build/admin.js:211
+#: build/admin.js:212
 #: build/settings-ui.js:211
 #: client/apfs/components/plan-form/index.js:461
 msgid "Discount the product price"
 msgstr ""
 
-#: build/admin.js:211
+#: build/admin.js:212
 #: build/settings-ui.js:211
 #: client/apfs/components/plan-form/index.js:468
 msgid "Set a custom price"
 msgstr ""
 
-#: build/admin.js:211
+#: build/admin.js:212
 #: build/settings-ui.js:211
 #: client/apfs/components/plan-form/index.js:486
 msgid "Create a subscription plan for this product."
 msgstr ""
 
-#: build/admin.js:211
+#: build/admin.js:212
 #: build/settings-ui.js:211
 #: client/apfs/components/plan-form/index.js:490
 msgid "After adding a plan you'll be able to use it as part of your storewide subscription settings that can be applied to any product."
 msgstr ""
 
-#: build/admin.js:211
+#: build/admin.js:212
 #: build/settings-ui.js:211
 #: client/apfs/components/plan-form/index.js:524
 msgid "Frequency period"
 msgstr ""
 
-#: build/admin.js:211
+#: build/admin.js:212
 #: build/settings-ui.js:211
 #: client/apfs/components/plan-form/index.js:562
 msgid "Price"
 msgstr ""
 
-#: build/admin.js:211
+#: build/admin.js:212
 #: build/settings-ui.js:211
 #: client/apfs/components/plan-form/index.js:574
 msgid "This plan uses a custom price instead of the product's regular price."
 msgstr ""
 
-#: build/admin.js:211
+#: build/admin.js:212
 #: build/settings-ui.js:211
 #: client/apfs/components/plan-form/index.js:578
 msgid "This plan uses the product's regular price. Add a discount to offer subscribers a lower price."
 msgstr ""
 
-#: build/admin.js:211
+#: build/admin.js:212
 #: build/settings-ui.js:211
 #: client/apfs/components/plan-form/index.js:677
 msgid "Signup Fee"
 msgstr ""
 
-#: build/admin.js:211
+#: build/admin.js:212
 #: build/settings-ui.js:211
 #: client/apfs/components/plan-modal/index.js:36
 msgid "Error saving plan:"
 msgstr ""
 
-#: build/admin.js:211
+#: build/admin.js:212
 #: build/settings-ui.js:211
 #: client/apfs/components/plan-modal/index.js:44
 msgid "Please correct the errors and try again."
 msgstr ""
 
-#: build/admin.js:211
+#: build/admin.js:212
 #: build/settings-ui.js:211
 #: client/apfs/components/plan-modal/index.js:66
 msgid "This plan matches an existing plan. Update the settings to make it unique, then try saving again."
 msgstr ""
 
-#: build/admin.js:211
+#: build/admin.js:212
 #: build/settings-ui.js:211
 #: client/apfs/components/plan-modal/index.js:90
 msgid "Saving plan…"
 msgstr ""
 
-#: build/admin.js:211
+#: build/admin.js:212
 #: client/apfs/components/storewide-plan-selector/index.js:45
 msgid "Select"
 msgstr ""
 
-#: build/admin.js:211
+#: build/admin.js:212
 #: client/apfs/components/storewide-plan-selector/index.js:79
 msgid "Failed to load storewide plans."
 msgstr ""
 
-#: build/admin.js:211
+#: build/admin.js:212
 #: client/apfs/components/storewide-plan-selector/index.js:102
 msgid "No storewide subscription plans configured. Create plans in your storewide subscription plan settings first."
 msgstr ""
 
-#: build/admin.js:211
+#: build/admin.js:212
 #: client/apfs/components/storewide-plan-selector/index.js:125
 msgid "Subscription plan selection"
 msgstr ""
 
-#: build/admin.js:211
+#: build/admin.js:212
 #: client/apfs/components/storewide-plan-selector/index.js:134
 msgid "Use all storewide subscription plans"
 msgstr ""
 
-#: build/admin.js:211
+#: build/admin.js:212
 #: client/apfs/components/storewide-plan-selector/index.js:139
 msgid "New storewide subscription plans will be included automatically."
 msgstr ""
 
-#: build/admin.js:211
+#: build/admin.js:212
 #: client/apfs/components/storewide-plan-selector/index.js:149
 msgid "Select storewide subscription plans"
 msgstr ""
 
-#: build/admin.js:211
+#: build/admin.js:212
 #: client/apfs/components/storewide-plan-selector/index.js:171
 msgid "Please select at least one plan, or switch to \"Use all storewide subscription plans\" mode."
 msgstr ""
 
-#: build/admin.js:211
+#: build/admin.js:212
 #: client/apfs/components/storewide-plan-selector/index.js:243
 msgid "Failed to load storewide plans"
 msgstr ""
 
-#: build/admin.js:211
+#: build/admin.js:212
 #: client/apfs/components/product-plans-app/index.js:150
 msgid "Create custom subscription plans"
 msgstr ""
 
-#: build/admin.js:211
+#: build/admin.js:212
 #: client/apfs/components/product-plans-app/index.js:99
 msgid "This product will use the storewide subscription plans from your subscription settings."
 msgstr ""
 
-#: build/admin.js:211
+#: build/admin.js:212
 #: client/apfs/components/product-plans-app/index.js:104
 msgid "This product will use custom subscription plans instead of your storewide subscription plans."
 msgstr ""
 
-#: build/admin.js:211
+#: build/admin.js:212
 #: client/apfs/components/product-plans-app/index.js:109
 msgid "This product will only be available as a one-time purchase."
 msgstr ""
 
-#: build/admin.js:211
+#: build/admin.js:212
 #: client/apfs/components/product-plans-app/index.js:188
 msgid "One-time purchases"
 msgstr ""
 
-#: build/admin.js:211
+#: build/admin.js:212
 #: client/apfs/components/product-plans-app/index.js:194
 msgid "Customers can buy this product without subscribing"
 msgstr ""

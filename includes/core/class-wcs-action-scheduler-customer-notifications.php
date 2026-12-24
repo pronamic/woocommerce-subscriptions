@@ -1,5 +1,10 @@
 <?php
 
+use Automattic\WooCommerce_Subscriptions\Internal\Compliance\Billing_Frequency;
+use Automattic\WooCommerce_Subscriptions\Internal\Emails\Reminder_Payment_Details;
+use Automattic\WooCommerce_Subscriptions\Internal\Notifications\Reminder_Lead_Times;
+use Automattic\WooCommerce_Subscriptions\Internal\Notifications\Reminder_Records;
+
 /**
  * Scheduler for subscription notifications that uses the Action Scheduler
  *
@@ -12,8 +17,23 @@ class WCS_Action_Scheduler_Customer_Notifications extends WCS_Scheduler {
 
 	/**
 	 * @var int Time offset (in whole seconds) between the notification and the action it's notifying about.
+	 *
+	 * Since 9.6.0 this is the lead time of monthly and shorter plans, read from the original "Reminder timing" option.
+	 * Yearly and multi-month plans have their own lead times; see Reminder_Lead_Times.
 	 */
 	protected $time_offset;
+
+	/**
+	 * Action Scheduler hook for the additional automatic renewal reminder.
+	 *
+	 * Scheduled with the same arguments and group as the other notifications. Persisted in the Action Scheduler
+	 * queue, so the name must not change.
+	 *
+	 * @since 9.6.0
+	 *
+	 * @var string
+	 */
+	public const ADDITIONAL_RENEWAL_REMINDER_ACTION = 'woocommerce_subscriptions_scheduled_customer_notification_renewal_additional';
 
 	/**
 	 * @var array|string[] Notifications scheduled by this class.
@@ -24,6 +44,7 @@ class WCS_Action_Scheduler_Customer_Notifications extends WCS_Scheduler {
 		'woocommerce_scheduled_subscription_customer_notification_trial_expiration',
 		'woocommerce_scheduled_subscription_customer_notification_expiration',
 		'woocommerce_scheduled_subscription_customer_notification_renewal',
+		self::ADDITIONAL_RENEWAL_REMINDER_ACTION,
 	];
 
 	/**
@@ -49,6 +70,7 @@ class WCS_Action_Scheduler_Customer_Notifications extends WCS_Scheduler {
 		$this->set_time_offset( self::convert_offset_to_seconds( $setting_option ) );
 
 		add_action( 'woocommerce_before_subscription_object_save', [ $this, 'update_notifications' ], 10, 2 );
+		add_action( 'woocommerce_subscription_trial_ended', [ $this, 'schedule_notifications_after_trial' ] );
 
 		add_action( 'update_option_' . WC_Subscriptions_Admin::$option_prefix . WC_Subscriptions_Email_Notifications::$offset_setting_string, [ $this, 'set_time_offset_from_option' ], 5, 2 );
 		add_action( 'add_option_' . WC_Subscriptions_Admin::$option_prefix . WC_Subscriptions_Email_Notifications::$offset_setting_string, [ $this, 'set_time_offset_from_option' ], 5, 2 );
@@ -57,11 +79,18 @@ class WCS_Action_Scheduler_Customer_Notifications extends WCS_Scheduler {
 	/**
 	 * Check if the subscription period is too short to send a renewal notification.
 	 *
+	 * Since 9.6.0, a subscription is too short when it falls in the billing-frequency group that gets no reminders
+	 * (every 1 or 2 days, unless the 'woocommerce_subscriptions_billing_frequency_group' filter places it elsewhere).
+	 *
 	 * @param $subscription
 	 *
 	 * @return bool
 	 */
 	public static function is_subscription_period_too_short( $subscription ) {
+		if ( $subscription instanceof WC_Subscription ) {
+			return Billing_Frequency::GROUP_NONE === Billing_Frequency::get_group( $subscription );
+		}
+
 		$period   = $subscription->get_billing_period();
 		$interval = $subscription->get_billing_interval();
 
@@ -76,7 +105,8 @@ class WCS_Action_Scheduler_Customer_Notifications extends WCS_Scheduler {
 	/**
 	 * Return time offset for notifications for given subscription.
 	 *
-	 * Generally, there is one offset for all subscriptions, but there's a filter.
+	 * Since 9.6.0, the offset is the lead time for the subscription's billing-frequency group (yearly, multi-month, or
+	 * monthly and shorter), for every notification type. It can be changed with the filter.
 	 *
 	 * @param WC_Subscription $subscription
 	 * @param string $notification_type
@@ -95,11 +125,40 @@ class WCS_Action_Scheduler_Customer_Notifications extends WCS_Scheduler {
 		 *
 		 * @return int
 		 */
-		return apply_filters( 'woocommerce_subscription_customer_notification_time_offset', $this->time_offset, $subscription, $notification_type );
+		return apply_filters( 'woocommerce_subscription_customer_notification_time_offset', $this->get_group_time_offset( $subscription ), $subscription, $notification_type );
+	}
+
+	/**
+	 * Return the lead time, in seconds, for the subscription's billing-frequency group, before the filter.
+	 *
+	 * Monthly and shorter plans use $this->time_offset, which follows the original "Reminder timing" option.
+	 *
+	 * @since 9.6.0
+	 *
+	 * @param WC_Subscription $subscription
+	 *
+	 * @return int
+	 */
+	protected function get_group_time_offset( $subscription ) {
+		if ( ! $subscription instanceof WC_Subscription ) {
+			return $this->time_offset;
+		}
+
+		$group = Billing_Frequency::get_group( $subscription );
+
+		if ( ! in_array( $group, Reminder_Lead_Times::get_additional_reminder_groups(), true ) ) {
+			return $this->time_offset;
+		}
+
+		return Reminder_Lead_Times::get_lead_time_in_seconds( $group );
 	}
 
 	/**
 	 * General time offset setter.
+	 *
+	 * Since 9.6.0 the offset applies to monthly and shorter plans only. Yearly and multi-month plans use their own
+	 * lead times (Reminder_Lead_Times); use the 'woocommerce_subscription_customer_notification_time_offset' filter
+	 * to change the offset for any plan.
 	 *
 	 * @param int $time_offset In seconds
 	 *
@@ -129,24 +188,7 @@ class WCS_Action_Scheduler_Customer_Notifications extends WCS_Scheduler {
 	 * @return int
 	 */
 	protected static function convert_offset_to_seconds( $offset ) {
-		$default_offset = 3 * DAY_IN_SECONDS;
-
-		if ( empty( $offset['unit'] ) || empty( $offset['number'] ) ) {
-			return $default_offset;
-		}
-
-		switch ( $offset['unit'] ) {
-			case 'days':
-				return ( $offset['number'] * DAY_IN_SECONDS );
-			case 'weeks':
-				return ( $offset['number'] * WEEK_IN_SECONDS );
-			case 'months':
-				return ( $offset['number'] * MONTH_IN_SECONDS );
-			case 'years':
-				return ( $offset['number'] * YEAR_IN_SECONDS );
-			default:
-				return $default_offset;
-		}
+		return Reminder_Lead_Times::to_seconds( $offset );
 	}
 
 	/**
@@ -156,9 +198,14 @@ class WCS_Action_Scheduler_Customer_Notifications extends WCS_Scheduler {
 	 *  - the notifications are globally disabled,
 	 *  - the subscription isn't active/pending-cancel,
 	 *  - the subscription's billing cycle is less than 3 days,
+	 *  - the subscription has had this reminder for the date it is about (see Reminder_Records),
 	 *  - there is already the same action scheduled for the same subscription and time.
 	 *
 	 * If only the time differs, the previous scheduled action will be unscheduled and a new one will replace it.
+	 *
+	 * A first renewal or trial-end reminder whose time has passed, for a date still to come, is scheduled to go straight
+	 * away: the date was set or moved inside the lead time, or a longer lead time was saved. An expiration notice or
+	 * additional reminder whose time has passed is not scheduled.
 	 *
 	 * @param WC_Subscription $subscription Subscription to schedule the action for.
 	 * @param string $action Action ID to schedule.
@@ -175,7 +222,9 @@ class WCS_Action_Scheduler_Customer_Notifications extends WCS_Scheduler {
 			return;
 		}
 
+		// A plan in the group with no reminders (by billing schedule or filter) keeps none queued.
 		if ( self::is_subscription_period_too_short( $subscription ) ) {
+			$this->unschedule_actions( $action, self::get_action_args( $subscription ) );
 			return;
 		}
 
@@ -183,14 +232,45 @@ class WCS_Action_Scheduler_Customer_Notifications extends WCS_Scheduler {
 
 		$next_scheduled = as_next_scheduled_action( $action, $action_args, self::$notifications_as_group );
 
+		$type_and_slot = Reminder_Records::get_type_and_slot_for_action( $action );
+		$target        = $type_and_slot ? $subscription->get_time( $type_and_slot[0] ) : 0;
+
+		$now = time();
+
+		if ( $target && Reminder_Records::has_been_sent( $subscription, $type_and_slot[0], $type_and_slot[1], $target ) ) {
+			// A baseline doesn't cover an action queued before it that hasn't run yet, such as one held up in a busy
+			// queue when the store updated: leave it to run.
+			if ( is_int( $next_scheduled ) && $next_scheduled <= $now && ! Reminder_Records::has_been_sent( $subscription, $type_and_slot[0], $type_and_slot[1], $target, false ) ) {
+				return;
+			}
+
+			$this->unschedule_actions( $action, $action_args );
+			return;
+		}
+
+		$send_now = false;
+
+		// A first renewal or trial-end reminder whose time has passed, for a date still to come, goes straight away.
+		// The additional reminder doesn't: the first reminder covers a subscriber who has had none. Nor does an
+		// expiration notice, which keeps its timing.
+		if ( $type_and_slot && Reminder_Lead_Times::SLOT_FIRST === $type_and_slot[1] && 'end' !== $type_and_slot[0] && $timestamp <= $now && $target > $now ) {
+			// One queued to go straight away already will do. It sends for the date the subscription has when it runs.
+			if ( is_int( $next_scheduled ) && $next_scheduled <= $now ) {
+				return;
+			}
+
+			$timestamp = $now;
+			$send_now  = true;
+		}
+
 		if ( $timestamp === $next_scheduled ) {
 			return;
 		}
 
 		$this->unschedule_actions( $action, $action_args );
 
-		// Only reschedule if it's in the future
-		if ( $timestamp <= time() ) {
+		// Only reschedule if it's in the future, or now for a reminder that goes straight away.
+		if ( $timestamp <= $now && ! $send_now ) {
 			return;
 		}
 
@@ -258,6 +338,8 @@ class WCS_Action_Scheduler_Customer_Notifications extends WCS_Scheduler {
 	 * As this gets called on Subscription save, the modification timestamp should be updated, too, and thus
 	 * the currently updated subscription no longer needs to be processed by the batch process.
 	 *
+	 * Since 9.6.0, notifications are also updated when the save changes the billing period or interval.
+	 *
 	 * @param WC_Subscription $subscription
 	 * @param $subscription_data_store
 	 *
@@ -279,9 +361,61 @@ class WCS_Action_Scheduler_Customer_Notifications extends WCS_Scheduler {
 
 		$notification_settings_update_utc_timestamp = get_option( 'wcs_notification_settings_update_time', 0 );
 
-		if ( $subscription_update_utc_timestamp < $notification_settings_update_utc_timestamp ) {
-			$this->schedule_all_notifications( $subscription );
+		$settings_changed = $subscription_update_utc_timestamp < $notification_settings_update_utc_timestamp;
+
+		// The lead time, the additional reminder and the previous renewal all depend on the billing schedule, which a
+		// switch, an admin edit or the REST API can change without changing a date. A reminder whose new time has
+		// already passed (a monthly plan becoming yearly, say) is handled like any other past-due reminder: a first
+		// renewal or trial-end reminder for a date still to come goes straight away.
+		if ( ! $settings_changed && ! self::is_billing_schedule_changing( $subscription ) ) {
+			return;
 		}
+
+		$this->schedule_all_notifications( $subscription );
+	}
+
+	/**
+	 * Schedule the renewal reminder once a free trial ends before the first payment is due.
+	 *
+	 * A renewal reminder is only valid after the trial, so none is queued during it. Usually the payment is due as the
+	 * trial ends, and processing it schedules the next reminders. When it is due on a later day (a synchronized
+	 * subscription, or an edited next payment date) nothing else would schedule its reminder. A payment later the same
+	 * day needs none: the trial ending reminder gave that date.
+	 *
+	 * @since 9.6.0
+	 *
+	 * @param int $subscription_id Subscription ID.
+	 *
+	 * @return void
+	 */
+	public function schedule_notifications_after_trial( $subscription_id ) {
+		$subscription = wcs_get_subscription( $subscription_id );
+
+		if ( ! $subscription || ! $subscription->has_status( 'active' ) || ! Reminder_Payment_Details::is_payment_after_trial( $subscription ) ) {
+			return;
+		}
+
+		$this->schedule_all_notifications( $subscription );
+	}
+
+	/**
+	 * Whether a saved subscription has an unsaved change to its billing period or interval.
+	 *
+	 * The date hooks already reschedule when switching or the schedule meta box also updates a date; this catches a
+	 * save that changes only the billing schedule.
+	 *
+	 * @param WC_Subscription $subscription Subscription.
+	 *
+	 * @return bool
+	 */
+	private static function is_billing_schedule_changing( $subscription ) {
+		if ( ! $subscription->get_id() ) {
+			return false;
+		}
+
+		$changes = $subscription->get_changes();
+
+		return array_key_exists( 'billing_period', $changes ) || array_key_exists( 'billing_interval', $changes );
 	}
 
 	/**
@@ -298,14 +432,160 @@ class WCS_Action_Scheduler_Customer_Notifications extends WCS_Scheduler {
 	protected function schedule_notification( $subscription, $notification_type ) {
 		$action_name = self::get_action_from_date_type( $notification_type );
 
-		$event_date = $subscription->get_date( $notification_type );
-		$timestamp  = $this->subtract_time_offset( $event_date, $subscription, $notification_type );
-
 		$this->maybe_schedule_notification(
 			$subscription,
 			$action_name,
-			$timestamp
+			$this->get_notification_timestamp( $subscription, $notification_type )
 		);
+	}
+
+	/**
+	 * Get the time to send a notification of the given type and slot.
+	 *
+	 * The lead time is subtracted from the date the notification is about. For a renewal or expiration, a time at or
+	 * before the previous renewal is moved to the day after it: a lead time as long as the billing period or longer
+	 * would otherwise remind the subscriber with, or before, the renewal in between.
+	 *
+	 * @since 9.6.0
+	 *
+	 * @param WC_Subscription $subscription
+	 * @param string          $notification_type Can be 'trial_end', 'next_payment' or 'end'.
+	 * @param string          $slot              Reminder_Lead_Times::SLOT_FIRST, or SLOT_ADDITIONAL for the
+	 *                                           additional renewal reminder.
+	 *
+	 * @return int|null Timestamp, or null when the slot has no notification for this subscription.
+	 */
+	protected function get_notification_timestamp( $subscription, $notification_type, $slot = Reminder_Lead_Times::SLOT_FIRST ) {
+		$event_date = $subscription->get_date( $notification_type );
+
+		if ( Reminder_Lead_Times::SLOT_ADDITIONAL === $slot ) {
+			$lead_time = 'next_payment' === $notification_type ? Reminder_Lead_Times::get_additional_lead_time_in_seconds( Billing_Frequency::get_group( $subscription ) ) : null;
+
+			if ( null === $lead_time || ! $event_date ) {
+				return null;
+			}
+
+			$timestamp = wcs_date_to_time( $event_date ) - $lead_time;
+		} else {
+			$timestamp = $this->subtract_time_offset( $event_date, $subscription, $notification_type );
+		}
+
+		// A trial end is not on the billing schedule, so it has no previous renewal. A lead time equal to the billing
+		// period is moved too: a reminder at the previous renewal itself would arrive with that renewal's payment.
+		if ( $event_date && in_array( $notification_type, [ 'next_payment', 'end' ], true ) ) {
+			$previous_renewal = $this->get_previous_renewal_time( $subscription, wcs_date_to_time( $event_date ) );
+
+			if ( $previous_renewal && $timestamp <= $previous_renewal ) {
+				$timestamp = ( new DateTimeImmutable( '@' . $previous_renewal ) )->setTimezone( wp_timezone() )->modify( '+1 day' )->getTimestamp();
+			}
+		}
+
+		return $timestamp;
+	}
+
+	/**
+	 * Whether the time for a subscription's reminder has passed, going by its dates and the current lead times.
+	 *
+	 * @since 9.6.0
+	 *
+	 * @param WC_Subscription $subscription
+	 * @param string          $notification_type Can be 'trial_end', 'next_payment' or 'end'.
+	 * @param string          $slot              Reminder_Lead_Times::SLOT_FIRST or SLOT_ADDITIONAL.
+	 *
+	 * @return bool False when the slot has no notification for this subscription.
+	 */
+	public function has_reminder_time_passed( $subscription, $notification_type, $slot = Reminder_Lead_Times::SLOT_FIRST ) {
+		$timestamp = $this->get_notification_timestamp( $subscription, $notification_type, $slot );
+
+		return null !== $timestamp && $timestamp <= time();
+	}
+
+	/**
+	 * Get the time of the renewal before the given date, by the subscription's billing schedule.
+	 *
+	 * The previous renewal is the date one billing period earlier. Days and weeks are stepped back in fixed lengths of
+	 * time, as WC_Subscription::calculate_date() steps them forward, so a daylight saving change in between doesn't
+	 * move it. Months and years are stepped back in the store's timezone, keeping the day of the month, or the last
+	 * day of a shorter month.
+	 *
+	 * A date on the last day of its month is ambiguous: wcs_add_months() reaches it from that day of the earlier month
+	 * or any later one (28 February follows 28, 29, 30 or 31 January). The subscription's last order settles it when
+	 * it was created on one of those days. Otherwise the latest of them is used, so the previous renewal is never put
+	 * earlier than it can have been and a reminder is never sent before it.
+	 *
+	 * @since 9.6.0
+	 *
+	 * @param WC_Subscription $subscription
+	 * @param int             $event_timestamp The renewal or expiration date.
+	 *
+	 * @return int Timestamp, or 0 when the billing schedule is unknown.
+	 */
+	protected function get_previous_renewal_time( $subscription, $event_timestamp ) {
+		$interval = absint( $subscription->get_billing_interval() );
+		$period   = $subscription->get_billing_period();
+
+		if ( ! $interval || ! in_array( $period, [ 'day', 'week', 'month', 'year' ], true ) ) {
+			return 0;
+		}
+
+		if ( in_array( $period, [ 'day', 'week' ], true ) ) {
+			return $event_timestamp - $interval * ( 'week' === $period ? WEEK_IN_SECONDS : DAY_IN_SECONDS );
+		}
+
+		$event = ( new DateTimeImmutable( '@' . $event_timestamp ) )->setTimezone( wp_timezone() );
+
+		$months   = 'year' === $period ? 12 * $interval : $interval;
+		$day      = (int) $event->format( 'j' );
+		$first_of = $event->setDate( (int) $event->format( 'Y' ), (int) $event->format( 'n' ), 1 )->modify( "-{$months} month" );
+		$days_in  = (int) $first_of->format( 't' );
+		$earliest = $first_of->setDate( (int) $first_of->format( 'Y' ), (int) $first_of->format( 'n' ), min( $day, $days_in ) );
+
+		if ( (int) $event->format( 't' ) !== $day || $days_in <= $day ) {
+			return $earliest->getTimestamp();
+		}
+
+		$latest     = $earliest->setDate( (int) $earliest->format( 'Y' ), (int) $earliest->format( 'n' ), $days_in );
+		$last_order = (int) $subscription->get_time( 'last_order_date_created' );
+
+		if ( $last_order ) {
+			$last_order_date = ( new DateTimeImmutable( '@' . $last_order ) )->setTimezone( wp_timezone() );
+
+			if ( $last_order_date->format( 'Y-m-d' ) >= $earliest->format( 'Y-m-d' ) && $last_order_date->format( 'Y-m-d' ) <= $latest->format( 'Y-m-d' ) ) {
+				return $earliest->setDate( (int) $earliest->format( 'Y' ), (int) $earliest->format( 'n' ), (int) $last_order_date->format( 'j' ) )->getTimestamp();
+			}
+		}
+
+		return $latest->getTimestamp();
+	}
+
+	/**
+	 * Schedule or unschedule the additional automatic renewal reminder.
+	 *
+	 * Scheduled when the renewal reminder is valid for the subscription, its billing-frequency group has the
+	 * additional reminder turned on, and the additional reminder falls after the first one. Whether the subscription
+	 * renews automatically is checked when it is sent, because the payment method can change in between.
+	 *
+	 * @since 9.6.0
+	 *
+	 * @param WC_Subscription $subscription
+	 * @param array           $valid_notifications Notification types valid for the subscription.
+	 *
+	 * @return void
+	 */
+	protected function schedule_additional_renewal_reminder( $subscription, $valid_notifications ) {
+		$timestamp = in_array( 'next_payment', $valid_notifications, true )
+			? $this->get_notification_timestamp( $subscription, 'next_payment', Reminder_Lead_Times::SLOT_ADDITIONAL )
+			: null;
+
+		// The first reminder is queued at its calculated time or, once that has passed, no later than now (sent straight
+		// away, or not at all). The additional reminder is only ever scheduled in the future, so comparing with the
+		// calculated time keeps it after the first.
+		if ( null === $timestamp || $timestamp <= $this->get_notification_timestamp( $subscription, 'next_payment' ) ) {
+			$this->unschedule_actions( self::ADDITIONAL_RENEWAL_REMINDER_ACTION, self::get_action_args( $subscription ) );
+			return;
+		}
+
+		$this->maybe_schedule_notification( $subscription, self::ADDITIONAL_RENEWAL_REMINDER_ACTION, $timestamp );
 	}
 
 	/**
@@ -331,6 +611,8 @@ class WCS_Action_Scheduler_Customer_Notifications extends WCS_Scheduler {
 		foreach ( $valid_notifications as $notification_type ) {
 			$this->schedule_notification( $subscription, $notification_type );
 		}
+
+		$this->schedule_additional_renewal_reminder( $subscription, $valid_notifications );
 	}
 
 	/**
@@ -495,7 +777,8 @@ class WCS_Action_Scheduler_Customer_Notifications extends WCS_Scheduler {
 				$trial_end_dt        = new DateTime( $trial_end, new DateTimeZone( 'UTC' ) );
 				$trial_end_timestamp = $trial_end_dt->getTimestamp();
 
-				if ( $trial_end_timestamp < time() && self::is_date_in_the_future_or_now( $subscription, 'next_payment' ) ) {
+				// The trial has ended at its end time: notifications are scheduled again then, possibly in the same second.
+				if ( $trial_end_timestamp <= time() && self::is_date_in_the_future_or_now( $subscription, 'next_payment' ) ) {
 					$notifications[] = 'next_payment';
 				}
 			} elseif ( self::is_date_in_the_future_or_now( $subscription, 'next_payment' ) ) {

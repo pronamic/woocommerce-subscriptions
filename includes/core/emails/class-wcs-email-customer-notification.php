@@ -1,5 +1,8 @@
 <?php
 
+use Automattic\WooCommerce_Subscriptions\Internal\Compliance\Store_Contact;
+use Automattic\WooCommerce_Subscriptions\Internal\Emails\Reminder_Payment_Details;
+
 /**
  * Customer notification email
  *
@@ -150,7 +153,7 @@ class WCS_Email_Customer_Notification extends WC_Email {
 				'sent_to_admin'               => false,
 				'plain_text'                  => false,
 				'email'                       => $this,
-			],
+			] + $this->get_extra_template_args(),
 			'',
 			$this->template_base
 		);
@@ -196,14 +199,15 @@ class WCS_Email_Customer_Notification extends WC_Email {
 				'sent_to_admin'               => false,
 				'plain_text'                  => true,
 				'email'                       => $this,
-			],
+			] + $this->get_extra_template_args(),
 			'',
 			$this->template_base
 		);
 	}
 
 	/**
-	 * Returns number of days until date_type for subscription.
+	 * Returns the time until date_type for subscription, as a number of days in the site's timezone ("10 days"). On the
+	 * day itself, returns the time left ("5 hours").
 	 *
 	 * This method is needed when sending out the emails as the email queue might be delayed, in which case the email
 	 * should state the correct number of days until the date_type.
@@ -211,7 +215,7 @@ class WCS_Email_Customer_Notification extends WC_Email {
 	 * @param WC_Subscription $subscription Subscription to check.
 	 * @param string $date_type Date type to count days to.
 	 *
-	 * @return false|int|string Number of days from now until the date type event's time. Empty string if subscription doesn't have the date_type defined. False if DateTime can't process the data.
+	 * @return string Time from now until the date type event. Empty string if subscription doesn't have the date_type defined.
 	 */
 	public function get_time_until_date( $subscription, $date_type ) {
 		$next_event = $subscription->get_date( $date_type );
@@ -220,16 +224,22 @@ class WCS_Email_Customer_Notification extends WC_Email {
 			return '';
 		}
 
-		$next_event_dt = new DateTime( $next_event, new DateTimeZone( 'UTC' ) );
-		$now           = new DateTime( 'now', new DateTimeZone( 'UTC' ) );
+		$utc           = new DateTimeZone( 'UTC' );
+		$next_event_dt = new DateTime( $next_event, $utc );
+		$now           = new DateTime( 'now', $utc );
 
-		// Both dates to midnight so we only compare days, not hours.
-		$next_event_dt->setTime( 0, 0 );
-		$now->setTime( 0, 0 );
+		// Count calendar days in the site's timezone, as the date the email gives is. As UTC midnights, clock changes don't matter.
+		$next_event_day = new DateTime( $next_event_dt->setTimezone( wp_timezone() )->format( 'Y-m-d' ), $utc );
+		$today          = new DateTime( $now->setTimezone( wp_timezone() )->format( 'Y-m-d' ), $utc );
+		$days           = (int) $today->diff( $next_event_day )->format( '%r%a' );
 
-		// Add some buffer, otherwise it will claim that only 2 full days are left when in reality it's 2 days, 23 hours and 59 minutes.
-		$now->modify( '-1 hour' );
-		return human_time_diff( $now->getTimestamp(), $next_event_dt->getTimestamp() );
+		if ( $days < 1 ) {
+			return human_time_diff( $now->getTimestamp(), $next_event_dt->getTimestamp() );
+		}
+
+		// Not human_time_diff(), which rounds to weeks from 7 days and to months from 30: 10 days would read "1 week".
+		// translators: placeholder is a number of days.
+		return sprintf( _n( '%s day', '%s days', $days, 'woocommerce-subscriptions' ), $days );
 	}
 
 	/**
@@ -251,6 +261,55 @@ class WCS_Email_Customer_Notification extends WC_Email {
 	 */
 	public function get_default_additional_content() {
 		return __( 'Thank you for choosing {site_title}!', 'woocommerce-subscriptions' );
+	}
+
+	/**
+	 * Extra variables for this email's HTML and plain text templates.
+	 *
+	 * They are added after the variables every reminder gets, and can't replace them.
+	 *
+	 * @since 9.6.0
+	 *
+	 * @return array
+	 */
+	protected function get_extra_template_args() {
+		return [];
+	}
+
+	/**
+	 * Template variables for the reminders sent before an automatic payment.
+	 *
+	 * @since 9.6.0
+	 *
+	 * @param bool $compare_with_last_payment Whether the reminder compares the coming payment with the last one.
+	 *
+	 * @return array {
+	 *     @type array  $payment_details See Reminder_Payment_Details::get().
+	 *     @type string $store_email     The store's email address for subscribers to contact.
+	 * }
+	 */
+	protected function get_automatic_payment_template_args( $compare_with_last_payment ) {
+		/**
+		 * WooCommerce's own filter, true while it renders an email preview, and documented in WooCommerce's
+		 * templates/emails/email-styles.php. This plugin only reads it.
+		 *
+		 * The preview's dummy subscription isn't saved, so orders related to its ID belong to some other subscription.
+		 *
+		 * @param bool $is_email_preview Whether the email is being previewed.
+		 *
+		 * phpcs:disable WooCommerce.Commenting.CommentHooks.MissingSinceComment -- WooCommerce owns this filter, so a version of ours would be misleading.
+		 */
+		$is_email_preview = (bool) apply_filters( 'woocommerce_is_email_preview', false );
+		// phpcs:enable WooCommerce.Commenting.CommentHooks.MissingSinceComment
+
+		if ( $is_email_preview ) {
+			$compare_with_last_payment = false;
+		}
+
+		return [
+			'payment_details' => Reminder_Payment_Details::get( $this->object, $compare_with_last_payment ),
+			'store_email'     => Store_Contact::get_email_address( $this ),
+		];
 	}
 
 	/**

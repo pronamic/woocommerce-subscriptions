@@ -185,10 +185,47 @@ class WCS_Limited_Recurring_Coupon_Manager {
 	 * @param WC_Subscription $subscription The current subscription.
 	 */
 	public static function check_coupon_usages( $subscription ) {
+		$limited_coupons = self::get_limited_coupon_usages( $subscription );
+
+		// Check each coupon to see if it needs to be removed.
+		foreach ( $limited_coupons as $limited_coupon ) {
+			if ( self::get_coupon_limit( $limited_coupon['code'] ) <= $limited_coupon['count'] ) {
+				$subscription->remove_coupon( $limited_coupon['code'] );
+				$subscription->add_order_note(
+					sprintf(
+						/* translators: %1$s is the coupon code, %2$d is the number of payment usages */
+						_n(
+							'Limited use coupon "%1$s" removed from subscription. It has been used %2$d time.',
+							'Limited use coupon "%1$s" removed from subscription. It has been used %2$d times.',
+							$limited_coupon['count'],
+							'woocommerce-subscriptions'
+						),
+						$limited_coupon['code'],
+						number_format_i18n( $limited_coupon['count'] )
+					)
+				);
+			}
+		}
+	}
+
+	/**
+	 * Counts how many paid payments each limited recurring coupon on a subscription has discounted.
+	 *
+	 * Unpaid and fully refunded orders, and orders the coupon gave no discount on, don't count.
+	 *
+	 * @internal Shared with the reminder emails' payment details. Not for use outside this plugin: it may change
+	 *           without a deprecation.
+	 *
+	 * @since 9.6.0
+	 *
+	 * @param WC_Subscription $subscription The subscription.
+	 * @return array[] Keyed by coupon code, each with 'code' and 'count'. Empty when the subscription has no limited coupon.
+	 */
+	public static function get_limited_coupon_usages( $subscription ) {
 		// If there aren't any coupons, there's nothing to do.
 		$coupons = wcs_get_used_coupon_codes( $subscription );
 		if ( empty( $coupons ) ) {
-			return;
+			return array();
 		}
 
 		// Set up the coupons we're looking for, and an initial count.
@@ -204,7 +241,7 @@ class WCS_Limited_Recurring_Coupon_Manager {
 
 		// Don't continue if we have no limited use coupons.
 		if ( empty( $limited_coupons ) ) {
-			return;
+			return array();
 		}
 
 		// Get all related orders, and count the number of uses for each coupon.
@@ -245,23 +282,7 @@ class WCS_Limited_Recurring_Coupon_Manager {
 			}
 		}
 
-		// Check each coupon to see if it needs to be removed.
-		foreach ( $limited_coupons as $limited_coupon ) {
-			if ( self::get_coupon_limit( $limited_coupon['code'] ) <= $limited_coupon['count'] ) {
-				$subscription->remove_coupon( $limited_coupon['code'] );
-				$subscription->add_order_note( sprintf(
-					/* translators: %1$s is the coupon code, %2$d is the number of payment usages */
-					_n(
-						'Limited use coupon "%1$s" removed from subscription. It has been used %2$d time.',
-						'Limited use coupon "%1$s" removed from subscription. It has been used %2$d times.',
-						$limited_coupon['count'],
-						'woocommerce-subscriptions'
-					),
-					$limited_coupon['code'],
-					number_format_i18n( $limited_coupon['count'] )
-				) );
-			}
-		}
+		return $limited_coupons;
 	}
 
 	/**

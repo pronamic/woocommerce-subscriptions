@@ -236,6 +236,7 @@ class Settings_Layout {
 			$prefix . '_sync_payments_title',     // Billing date alignment.
 			$prefix . '_downloads_settings',      // Downloadable content (split from Miscellaneous).
 			$prefix . '_customer_notifications',  // Subscription notifications.
+			$prefix . '_cooling_off_notices',     // UK cooling-off notices (directly below Subscription notifications).
 			$prefix . '_button_text',             // Purchase text.
 			$prefix . '_role_options',            // Subscriber roles.
 			$prefix . '_product_creation',        // Subscription product creation (fixed bottom).

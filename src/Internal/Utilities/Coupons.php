@@ -5,6 +5,7 @@ namespace Automattic\WooCommerce_Subscriptions\Internal\Utilities;
 use WC_Cache_Helper;
 use WC_Coupon;
 use WC_Data_Store;
+use WC_Order_Item_Coupon;
 use WP_Post;
 
 /**
@@ -41,6 +42,36 @@ class Coupons {
 		}
 
 		return new WC_Coupon( $code );
+	}
+
+	/**
+	 * Get a coupon line's discount type from the data stored with the order, so a deleted coupon still
+	 * resolves, and otherwise from the coupon.
+	 *
+	 * @since 9.6.0
+	 *
+	 * @param WC_Order_Item_Coupon $coupon_item The coupon line.
+	 *
+	 * @return string The type, or an empty string when it can't be found.
+	 */
+	public static function get_item_discount_type( WC_Order_Item_Coupon $coupon_item ): string {
+		// WooCommerce 8.7+ stores a compact list: [ id, code, type, amount, free_shipping ], leaving out trailing defaults.
+		$coupon_info = $coupon_item->get_meta( 'coupon_info' );
+		if ( is_string( $coupon_info ) && '' !== $coupon_info ) {
+			$coupon_info = json_decode( $coupon_info, true );
+			if ( is_array( $coupon_info ) ) {
+				return isset( $coupon_info[2] ) && is_string( $coupon_info[2] ) ? $coupon_info[2] : 'fixed_cart';
+			}
+		}
+
+		$coupon_data = $coupon_item->get_meta( 'coupon_data' );
+		if ( is_array( $coupon_data ) && isset( $coupon_data['discount_type'] ) && is_string( $coupon_data['discount_type'] ) ) {
+			return $coupon_data['discount_type'];
+		}
+
+		$coupon = self::get_by_code( $coupon_item->get_code() );
+
+		return $coupon->get_id() ? (string) $coupon->get_discount_type() : '';
 	}
 
 	/**

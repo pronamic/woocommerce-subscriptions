@@ -5,7 +5,7 @@
  * Based on the WooCommerce core email-order-details.php template.
  *
  * @package WooCommerce_Subscriptions/Templates/Emails
- * @version 7.3.0
+ * @version 9.6.0
  */
 
 defined( 'ABSPATH' ) || exit;
@@ -41,12 +41,15 @@ if ( 'cancelled_subscription' !== $email->id ) {
 		$id_heading = '[' . $id_heading . ']';
 	}
 
+	// An email can show the number as plain text by setting $email->link_order_number to false (since 9.6.0).
+	$link_order_number = ! ( isset( $email->link_order_number ) && false === $email->link_order_number );
+
 	echo wp_kses_post(
 		sprintf(
 			'%s%s%s (<time datetime="%s">%s</time>)',
-			'<a class="link" href="' . esc_url( ( $sent_to_admin ) ? wcs_get_edit_post_link( $order->get_id() ) : $order->get_view_order_url() ) . '">',
+			$link_order_number ? '<a class="link" href="' . esc_url( ( $sent_to_admin ) ? wcs_get_edit_post_link( $order->get_id() ) : $order->get_view_order_url() ) . '">' : '',
 			$id_heading,
-			'</a>',
+			$link_order_number ? '</a>' : '',
 			$order->get_date_created()->format( 'c' ),
 			wcs_format_datetime( $order->get_date_created() )
 		)

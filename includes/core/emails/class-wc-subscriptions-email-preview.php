@@ -43,12 +43,25 @@ class WC_Subscriptions_Email_Preview {
 			case 'WCS_Email_Reactivated_Subscription':
 			case 'WCS_Email_Expired_Subscription':
 			case 'WCS_Email_On_Hold_Subscription':
-			case 'WCS_Email_Customer_Notification_Auto_Trial_Expiration':
 			case 'WCS_Email_Customer_Notification_Manual_Trial_Expiration':
 			case 'WCS_Email_Customer_Notification_Subscription_Expiration':
 			case 'WCS_Email_Customer_Notification_Manual_Renewal':
-			case 'WCS_Email_Customer_Notification_Auto_Renewal':
 				$email->set_object( $this->get_dummy_subscription() );
+				break;
+			case 'WCS_Email_Customer_Notification_Cooling_Off':
+				$email->set_object( $this->get_dummy_subscription() );
+				// The late notice is previewed by adding woocommerce_subscriptions_notice_type=late to WooCommerce's preview link, which checks its nonce.
+				if ( $email instanceof WCS_Email_Customer_Notification_Cooling_Off ) {
+					$notice_type                = isset( $_GET['woocommerce_subscriptions_notice_type'] ) ? sanitize_key( wp_unslash( $_GET['woocommerce_subscriptions_notice_type'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+					$email->preview_notice_type = 'late' === $notice_type ? 'late' : 'on_time';
+				}
+				break;
+			case 'WCS_Email_Customer_Notification_Auto_Renewal':
+			case 'WCS_Email_Customer_Notification_Auto_Trial_Expiration':
+				$subscription = $this->get_dummy_subscription();
+				// Without an end date, the reminder previews a usual renewal rather than a fixed-length subscription's last payment.
+				$subscription->set_end_date( 0 );
+				$email->set_object( $subscription );
 				break;
 			case 'WCS_Email_Customer_Cancelled_Subscription':
 				$subscription = $this->get_dummy_subscription();
@@ -288,7 +301,8 @@ class WC_Subscriptions_Email_Preview {
 					$time_until_renewal  = $email->get_time_until_date( $email->object, 'next_payment' );
 					$customer_first_name = $email->object->get_billing_first_name();
 				} else {
-					$time_until_renewal  = human_time_diff( time(), time() + WEEK_IN_SECONDS );
+					// translators: placeholder is a number of days.
+					$time_until_renewal  = sprintf( _n( '%s day', '%s days', 7, 'woocommerce-subscriptions' ), 7 );
 					$customer_first_name = 'John';
 				}
 

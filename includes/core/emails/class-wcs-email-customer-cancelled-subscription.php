@@ -204,7 +204,8 @@ class WCS_Email_Customer_Cancelled_Subscription extends WC_Email {
 	public function init_form_fields() {
 		parent::init_form_fields();
 
-		// Off by default: stores that already send their own cancellation email would otherwise send two.
+		// Off by default: stores that already send their own cancellation email would otherwise send two. New stores
+		// get it turned on by Notification_Defaults, which stores 'yes' for them.
 		$this->form_fields['enabled']['default'] = 'no';
 	}
 }

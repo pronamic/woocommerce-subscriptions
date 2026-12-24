@@ -1,5 +1,27 @@
 *** WooCommerce Subscriptions Changelog ***
 
+2026-12-24 - version 9.6.0
+* Add: New features for the UK's new subscription rules, which take effect on January 1, 2027:
+    * Cooling-off notices: new "Send UK cooling-off notices" setting in Subscriptions settings, off by default. Subscribers with a UK billing address get an email on the renewal date when a yearly renewal, the end of a free trial or the end of a discount starts a 14-day cooling-off period. Applies to subscriptions started on or after January 1, 2027.
+    * Cooling-off notices: new "Customer Notification: Cooling-off notice" email, with its own settings and preview.
+    * Cooling-off notices: new "Send new cooling-off notice" order action on the Edit Subscription screen sends a late notice for a renewal that had no on-time notice, with a cooling-off period of 14 days from the day it is sent.
+    * Cooling-off notices: new "Resend cooling-off notice" order action sends a copy of the last notice while its cooling-off period is open.
+    * Cooling-off notices: a renewal that runs after its due date, such as when scheduled actions stalled, gets a late notice automatically, with a cooling-off period running 14 days from the day it is sent.
+    * Reminder emails: automatic renewal and free trial ending reminders now state the amount, the payment method, the following payment or end date, how to cancel and the store's email address, with a "Manage subscription" button. The renewal reminder also says when the amount is higher than the last payment. Theme copies of these templates show as out of date in System Status.
+    * Reminder emails: existing stores with reminders turned off see a one-time admin notice that explains the "Enable Reminders" setting. Reminders stay off until the merchant turns them on.
+    * Reminder timing: separate lead times for yearly, multi-month, and monthly and shorter plans. New stores start at 30, 30 and 3 days. Existing stores start all three at their current lead time.
+    * Reminder timing: yearly and multi-month plans can send a second reminder closer to the renewal date, with its own lead time. Off by default.
+    * Reminder timing: a renewal or free trial ending reminder is now sent straight away when its date is already inside the lead time, such as when a renewal is moved closer, a free trial is shorter than the lead time, or a longer lead time is saved. Each reminder is sent once per renewal date.
+    * Reminder timing: when a lead time is as long as or longer than the billing cycle, the reminder is sent the day after the previous renewal.
+    * Cancellation email: new stores now have the Customer Cancelled Subscription email turned on. Existing stores keep their current setting.
+* Fix: Clearing a subscription's related-order caches no longer triggers an "Undefined property: stdClass::$key" warning on stores using HPOS.
+* Fix: Reminder emails now give the exact number of days left ("10 days") instead of rounding to weeks or months ("1 week"). This also applies to the `{time_until_renewal}` placeholder in custom subjects and headings.
+* Fix: When a free trial ends before the first payment is due, as on some synchronized subscriptions, subscribers now get a renewal reminder for that payment. Previously none was scheduled.
+* Dev: Subscriptions record the reminders they have had in the `_woocommerce_subscriptions_reminders_sent` meta, which is not copied to renewal, resubscribe or switch orders.
+* Dev: Return false from the new `woocommerce_subscriptions_send_reminders_inside_lead_time_on_enable` filter to count reminders already due as sent when reminders are turned on, instead of sending them straight away.
+* Dev: Firing a reminder's scheduled hook directly no longer sends a reminder already recorded for that date.
+* Dev: The new `woocommerce_subscriptions_billing_frequency_group` filter places a subscription in a reminder lead-time group. The default of `woocommerce_subscription_customer_notification_time_offset` is now the lead time for the subscription's group.
+
 2026-12-14 - version 9.5.1
 * Fix: On WordPress 7.2, choosing Delete for a storewide or custom subscription plan now opens the confirmation dialog instead of clearing the plan table.
 * Tweak: In the product editor, the "Select storewide subscription plans" list is now a single Tab stop. Use the arrow keys to move between plans and Space to select or deselect one. Previously each plan was its own Tab stop.

@@ -38,6 +38,18 @@ class WCS_Email_Customer_Notification_Auto_Trial_Expiration extends WCS_Email_Cu
 		parent::__construct();
 	}
 
+	/**
+	 * Adds the coming payment details and the store's email address. The trial ending reminder gives no comparison
+	 * with an earlier payment.
+	 *
+	 * @since 9.6.0
+	 *
+	 * @return array
+	 */
+	protected function get_extra_template_args() {
+		return $this->get_automatic_payment_template_args( false );
+	}
+
 	public function get_relevant_date_type() {
 		return 'trial_end';
 	}

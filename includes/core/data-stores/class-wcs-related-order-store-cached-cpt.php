@@ -431,7 +431,13 @@ class WCS_Related_Order_Store_Cached_CPT extends WCS_Related_Order_Store_CPT imp
 				$metadata = $this->get_related_order_metadata( $subscription, $possible_relation_type );
 
 				if ( $metadata ) {
-					$subscription->get_data_store()->delete_meta( $subscription, (object) [ 'id' => $metadata->meta_id ] );
+					$subscription->get_data_store()->delete_meta(
+						$subscription,
+						(object) [
+							'id'  => $metadata->meta_id,
+							'key' => $metadata->meta_key,
+						]
+					);
 				}
 			}
 		}

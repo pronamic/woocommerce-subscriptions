@@ -2,6 +2,8 @@
 
 namespace Automattic\WooCommerce_Subscriptions\Internal\Admin\Settings;
 
+use Automattic\WooCommerce_Subscriptions\Internal\Notifications\Reminder_Lead_Times;
+use Automattic\WooCommerce_Subscriptions\Internal\Notifications\Reminder_Timing_Settings;
 use Automattic\WooCommerce_Subscriptions\Settings;
 use WC_Subscriptions_Admin;
 
@@ -528,12 +530,30 @@ final class Modern_Field_Adaptations {
 			return $settings;
 		}
 
-		// Structural, not copy: keep the offset off the scalar save path and convert its classic hover
+		// Structural, not copy: keep each lead time off the scalar save path and convert its classic hover
 		// tooltip into the persistently rendered help.
-		$offset_index = Settings_Layout::find_field_index( $settings, $prefix . '_customer_notifications_offset' );
-		if ( null !== $offset_index ) {
-			$settings[ $offset_index ]['desc_tip']  = false;
-			$settings[ $offset_index ]['is_option'] = false;
+		$lead_time_ids = array();
+		foreach ( Reminder_Lead_Times::get_groups() as $group ) {
+			$lead_time_ids[] = Reminder_Lead_Times::get_lead_time_option_name( $group );
+		}
+		foreach ( Reminder_Lead_Times::get_additional_reminder_groups() as $group ) {
+			$lead_time_ids[] = Reminder_Lead_Times::get_additional_lead_time_option_name( $group );
+		}
+
+		foreach ( $lead_time_ids as $lead_time_id ) {
+			$offset_index = Settings_Layout::find_field_index( $settings, $lead_time_id );
+			if ( null !== $offset_index ) {
+				$settings[ $offset_index ]['desc_tip']  = false;
+				$settings[ $offset_index ]['is_option'] = false;
+			}
+		}
+
+		// The sub-heading and info banner are classic-only row types; the modern renderer shows them as `info`
+		// fields (SettingsSubheading and SettingsHelpText in client/entrypoints/settings-ui.js).
+		foreach ( $settings as $index => $setting ) {
+			if ( is_array( $setting ) && isset( $setting['type'] ) && in_array( $setting['type'], array( Reminder_Timing_Settings::FIELD_TYPE_HEADING, Reminder_Timing_Settings::FIELD_TYPE_NOTICE ), true ) ) {
+				$settings[ $index ]['type'] = 'info';
+			}
 		}
 
 		return $settings;
